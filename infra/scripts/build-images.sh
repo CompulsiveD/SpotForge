@@ -71,7 +71,8 @@ login_server=$(az acr show -n "$ACR_NAME" -g "$RESOURCE_GROUP" --query loginServ
 queue_run() {
   local name=$1
   shift
-  run_logged "$name-queue" "$@" --no-wait --only-show-errors >/dev/null || return 1
+  # No --only-show-errors here: az prints "Queued a build with ID: <id>" as a warning.
+  run_logged "$name-queue" "$@" --no-wait >/dev/null || return 1
   local run_id
   run_id=$(sed -n 's/.*Queued a [a-z]* with ID: *\([A-Za-z0-9]*\).*/\1/p' "$log_dir/$name-queue.log" | tail -n 1)
   [ -n "$run_id" ] || { echo "[$name] could not read the queued run ID:" >&2; cat "$log_dir/$name-queue.log" >&2; return 1; }
