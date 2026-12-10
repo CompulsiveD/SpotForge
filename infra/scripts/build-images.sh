@@ -64,28 +64,71 @@ done
 # Wait until the ACR-scoped Contributor assignment is effective before starting builds.
 run_logged acr-access az acr show -n "$ACR_NAME" -g "$RESOURCE_GROUP" --query loginServer -o tsv --only-show-errors
 
-# 2. Build every image concurrently from the Git context.
+login_server=$(az acr show -n "$ACR_NAME" -g "$RESOURCE_GROUP" --query loginServer -o tsv --only-show-errors)
+
+# queue_run <name> <az acr build|run args...>: queues with --no-wait (retrying RBAC errors) and prints the run ID.
+# Runs are polled instead of log-streamed: a long stream can drop (AuthenticationFailed) while the run continues.
+queue_run() {
+  local name=$1
+  shift
+  run_logged "$name-queue" "$@" --no-wait --only-show-errors >/dev/null || return 1
+  local run_id
+  run_id=$(sed -n 's/.*Queued a [a-z]* with ID: *\([A-Za-z0-9]*\).*/\1/p' "$log_dir/$name-queue.log" | tail -n 1)
+  [ -n "$run_id" ] || { echo "[$name] could not read the queued run ID:" >&2; cat "$log_dir/$name-queue.log" >&2; return 1; }
+  echo "$run_id"
+}
+
+# wait_run <name> <run-id>: prints the run's terminal status; returns 0 only on Succeeded.
+wait_run() {
+  local name=$1 run_id=$2 status
+  while :; do
+    status=$(az acr task show-run -r "$ACR_NAME" -g "$RESOURCE_GROUP" --run-id "$run_id" --query status -o tsv --only-show-errors 2>/dev/null || echo Unknown)
+    case "$status" in
+      Succeeded) echo "[$name] run $run_id succeeded"; return 0 ;;
+      Failed|Canceled|Error|Timeout)
+        echo "[$name] run $run_id ended with status $status. Last log lines:" >&2
+        az acr task logs -r "$ACR_NAME" -g "$RESOURCE_GROUP" --run-id "$run_id" --only-show-errors 2>&1 | tail -n 80 >&2 || true
+        echo "$status" >"$log_dir/$name.status"
+        return 1 ;;
+    esac
+    sleep 15
+  done
+}
+
+# build <name> <az acr build args...>: one retry when the run times out or hits an agent error (not on Dockerfile failures).
+build() {
+  local name=$1
+  shift
+  local attempt run_id
+  for attempt in 1 2; do
+    rm -f "$log_dir/$name.status"
+    run_id=$(queue_run "$name" az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --timeout 3600 "$@") || return 1
+    echo "[$name] queued run $run_id (attempt $attempt)"
+    wait_run "$name" "$run_id" && return 0
+    case "$(cat "$log_dir/$name.status" 2>/dev/null)" in
+      Timeout|Error|Canceled) [ "$attempt" -eq 1 ] && { echo "[$name] retrying once..."; continue; } ;;
+    esac
+    return 1
+  done
+  return 1
+}
+
+# 2. Build the images the deployment needs, concurrently from the Git context.
 names=()
 pids=()
 start() {
   local name=$1
   shift
-  run_logged "$name" "$@" &
+  build "$name" "$@" &
   names+=("$name")
   pids+=("$!")
 }
 
-start api az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/amd64 \
-  -t "spotforge-api:$IMAGE_TAG" --only-show-errors "$(ctx src/api)"
-start web az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/amd64 \
-  -t "spotforge-web:$IMAGE_TAG" --only-show-errors "$(ctx src/web)"
-start worker-amd64 az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/amd64 \
-  -t spotforge-worker:v1-amd64 --only-show-errors "$(ctx src/worker)"
-start worker-arm64 az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/arm64 \
-  -t spotforge-worker:v1-arm64 --only-show-errors "$(ctx src/worker)"
+start api --platform linux/amd64 -t "spotforge-api:$IMAGE_TAG" "$(ctx src/api)"
+start web --platform linux/amd64 -t "spotforge-web:$IMAGE_TAG" "$(ctx src/web)"
+start worker-amd64 --platform linux/amd64 -t spotforge-worker:v1-amd64 "$(ctx src/worker)"
 if [ "$BUILD_CUDA" = true ]; then
-  start worker-cuda az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/amd64 \
-    -t spotforge-worker:v1-cuda -f Dockerfile.cuda --only-show-errors "$(ctx src/worker)"
+  start worker-cuda --platform linux/amd64 -t spotforge-worker:v1-cuda -f Dockerfile.cuda "$(ctx src/worker)"
 fi
 
 # Always wait for every build, even after one fails.
@@ -96,16 +139,22 @@ for i in "${!pids[@]}"; do
     status=1
   fi
 done
-[ "$status" -eq 0 ] || { echo 'One or more image builds failed; worker manifest not published.' >&2; exit 1; }
+[ "$status" -eq 0 ] || { echo 'One or more image builds failed.' >&2; exit 1; }
 
-echo 'Publishing the worker v1 multi-architecture manifest...'
-run_logged worker-manifest az acr run -r "$ACR_NAME" -g "$RESOURCE_GROUP" \
-  --file multiarch-manifest.acr.yaml --set tag=v1 --only-show-errors "$(ctx src/worker)"
+# The worker tag the API uses starts as amd64-only, so x64 jobs work as soon as the deployment finishes.
+echo 'Publishing spotforge-worker:v1 (amd64 for now)...'
+run_logged worker-v1 az acr import -n "$ACR_NAME" -g "$RESOURCE_GROUP" \
+  --source "$login_server/spotforge-worker:v1-amd64" --image spotforge-worker:v1 --force --only-show-errors
 
-for f in "$log_dir"/*.log; do
-  echo "===== $(basename "$f") ====="
-  tail -n 40 "$f"
-done
+# arm64 runs in the background: ACR arm64 agents can queue for a long time. When it succeeds the task
+# republishes v1 as an amd64 + arm64 manifest list. Track it with: az acr task list-runs -r <acr> -o table
+arm64_run=''
+if arm64_run=$(queue_run worker-arm64 az acr run -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/arm64 \
+    --timeout 10800 --file arm64-multiarch.acr.yaml --set tag=v1 "$(ctx src/worker)"); then
+  echo "arm64 worker build queued in the background as ACR run $arm64_run."
+else
+  echo 'WARNING: could not queue the background arm64 worker build; arm64 jobs need it (see activity-1 troubleshooting).' >&2
+fi
 
 # 3. Bounded wait for provider registration; registration continues in Azure if this times out.
 deadline=$(( $(date +%s) + PROVIDER_WAIT_SECONDS ))
@@ -125,7 +174,6 @@ for ns in $PROVIDER_NAMESPACES; do
 done
 
 # 4. Deployment outputs.
-login_server=$(az acr show -n "$ACR_NAME" -g "$RESOURCE_GROUP" --query loginServer -o tsv --only-show-errors)
 cuda_image=''
 if [ "$BUILD_CUDA" = true ]; then
   cuda_image="$login_server/spotforge-worker:v1-cuda"
@@ -135,5 +183,6 @@ jq -n \
   --arg web "$login_server/spotforge-web:$IMAGE_TAG" \
   --arg worker "$login_server/spotforge-worker:v1" \
   --arg cuda "$cuda_image" \
-  '{apiImage: $api, webImage: $web, workerImage: $worker, cudaWorkerImage: $cuda}' >"$AZ_SCRIPTS_OUTPUT_PATH"
-echo 'SpotForge images built successfully.'
+  --arg arm64 "$arm64_run" \
+  '{apiImage: $api, webImage: $web, workerImage: $worker, cudaWorkerImage: $cuda, workerArm64RunId: $arm64}' >"$AZ_SCRIPTS_OUTPUT_PATH"
+echo 'SpotForge images built successfully (arm64 worker continues in the background).'

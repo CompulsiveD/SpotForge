@@ -71,3 +71,4 @@ output apiImage string = '${acr.properties.loginServer}/spotforge-api:${imageTag
 output webImage string = '${acr.properties.loginServer}/spotforge-web:${imageTag}'
 output workerImage string = '${acr.properties.loginServer}/spotforge-worker:v1'
 output buildResult object = buildScript.properties.outputs
+output workerArm64RunId string = buildScript.properties.outputs.?workerArm64RunId ?? ''

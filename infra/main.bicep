@@ -224,3 +224,5 @@ output SPOTFORGE_CONTROL_IDENTITY_CLIENT_ID string = identities.outputs.controlI
 output SPOTFORGE_AKS_IDENTITY_CLIENT_ID string = identities.outputs.aksIdentityClientId
 output SPOTFORGE_KUBELET_IDENTITY_CLIENT_ID string = identities.outputs.kubeletIdentityClientId
 output SPOTFORGE_WORKER_IDENTITY_CLIENT_ID string = identities.outputs.workerIdentityClientId
+@description('Button path: ACR run that builds the arm64 worker in the background (az acr task show-run -r <acr> --run-id <id>).')
+output SPOTFORGE_ARM64_BUILD_RUN_ID string = deployImagesFromSource ? buildImages!.outputs.workerArm64RunId : ''
