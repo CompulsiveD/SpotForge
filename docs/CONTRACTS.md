@@ -20,7 +20,7 @@ Deployed with the **Deploy to Azure** button (portal form over `infra/azuredeplo
 | `azure.yaml` | Infra | azd project: `api` and `web` services (remote ACR build) |
 | `src/api/` | Backend | Express + TypeScript control plane API, scheduler, reaper, orchestrator |
 | `src/web/` | Frontend | Vue 3 + TypeScript + Vite SPA, `nginx/default.conf.template` (SPA routing + `/api` proxy) |
-| `src/worker/` | Worker | Python Hugging Face batch worker, `Dockerfile` (CPU, multi-arch amd64/arm64), `Dockerfile.cuda`, `multiarch-manifest.acr.yaml` (azd), `arm64-multiarch.acr.yaml` (button path background arm64 build) |
+| `src/worker/` | Worker | Python Hugging Face batch worker, `Dockerfile` (CPU, multi-arch amd64/arm64), `Dockerfile.cuda`, `multiarch-manifest.acr.yaml` (azd and manual re-publish), `arm64-stitch.acr.yaml` + `stitch-arm64.sh` (button path: background multi-arch publish after the arm64 quick build) |
 | `activity-1/` .. `activity-7/` | Docs | Workshop: deploy (button or azd), then scenario walkthroughs; `activity-7/cleanup.{sh,ps1}` backstop teardown |
 | `docs/` | Docs | This file, `LOCAL_DEV.md`, `architecture.svg`, `architecture-detailed.svg` (deep dive), `architecture-production-reference.svg` (not deployed) |
 

@@ -40,7 +40,7 @@ Local run details: `docs/LOCAL_DEV.md`. Deployment reference: `DEPLOYMENT_GUIDE.
 - `preprovision` generates `LAB_PIN`, `AUTH_SECRET`, `PROXY_SHARED_SECRET` once; never rotate or print them in docs/logs.
 - Optional inputs: `HF_TOKEN`, `SPOTFORGE_BUILD_CUDA`, `SPOTFORGE_REBUILD_WORKER`, `SPOTFORGE_AUTH_MODE`, `SPOTFORGE_EASYAUTH` + `SPOTFORGE_ENTRA_CLIENT_ID/_SECRET`, `SPOTFORGE_ALLOWED_PRINCIPAL_ID`.
 - Bicep outputs become azd env values (`AZURE_RESOURCE_GROUP`, `SPOTFORGE_COMPUTE_RG`, `SPOTFORGE_SUFFIX`, `SPOTFORGE_WEB_URL`, `SPOTFORGE_API_APP_NAME`, identity client IDs, …).
-- `az acr build --platform` is single-platform; the worker `-amd64`/`-arm64` tags are merged into `v1` by `src/worker/multiarch-manifest.acr.yaml` in the `postprovision` hook.
+- `az acr build --platform` is single-platform; the worker `-amd64`/`-arm64` tags are merged into `v1` by `src/worker/multiarch-manifest.acr.yaml` in the `postprovision` hook. The Deploy-to-Azure path builds arm64 with a background quick build, then `arm64-stitch.acr.yaml` publishes `v1`; never build arm64 in a multi-step `az acr run` `build:` step (it runs on amd64).
 - Two resource groups: `rg-spotforge-<sfx>` (control plane) and `rg-spotforge-compute-<sfx>` (ephemeral AKS clusters).
 
 ## Architecture notes
