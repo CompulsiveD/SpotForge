@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
+    "principalType": { "value": "${AZURE_PRINCIPAL_TYPE=User}" },
+    "apiExists": { "value": "${SERVICE_API_RESOURCE_EXISTS=false}" },
+    "webExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" },
+    "labPin": { "value": "${LAB_PIN}" },
+    "authSecret": { "value": "${AUTH_SECRET}" },
+    "proxySharedSecret": { "value": "${PROXY_SHARED_SECRET}" },
+    "hfToken": { "value": "${HF_TOKEN=}" },
+    "authMode": { "value": "${SPOTFORGE_AUTH_MODE=pin}" },
+    "enableEasyAuth": { "value": "${SPOTFORGE_EASYAUTH=false}" },
+    "entraClientId": { "value": "${SPOTFORGE_ENTRA_CLIENT_ID=00000000-0000-0000-0000-000000000000}" },
+    "entraClientSecret": { "value": "${SPOTFORGE_ENTRA_CLIENT_SECRET=}" },
+    "allowedPrincipalId": { "value": "${SPOTFORGE_ALLOWED_PRINCIPAL_ID=00000000-0000-0000-0000-000000000000}" },
+    "candidateRegions": { "value": "${SPOTFORGE_CANDIDATE_REGIONS=}" },
+    "maxClusterTtlMinutes": { "value": "${SPOTFORGE_MAX_CLUSTER_TTL_MINUTES=120}" },
+    "schedulerIntervalSeconds": { "value": "${SPOTFORGE_SCHEDULER_INTERVAL_SECONDS=300}" },
+    "reaperIntervalSeconds": { "value": "${SPOTFORGE_REAPER_INTERVAL_SECONDS=300}" },
+    "deployImagesFromSource": { "value": false }
+  }
+}

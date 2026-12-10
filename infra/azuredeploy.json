@@ -1,0 +1,1791 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "15001619219171268235"
+    }
+  },
+  "functions": [
+    {
+      "namespace": "__bicep",
+      "members": {
+        "isNonzeroGuid": {
+          "parameters": [
+            {
+              "type": "string",
+              "name": "value"
+            }
+          ],
+          "output": {
+            "type": "bool",
+            "value": "[and(and(equals(length(parameters('value')), 36), not(equals(parameters('value'), '00000000-0000-0000-0000-000000000000'))), empty(filter(range(0, length(parameters('value'))), lambda('i', not(contains(if(contains(createArray(8, 13, 18, 23), lambdaVariables('i')), '-', '0123456789abcdef'), toLower(substring(parameters('value'), lambdaVariables('i'), 1))))))))]"
+          }
+        }
+      }
+    }
+  ],
+  "parameters": {
+    "environmentName": {
+      "type": "string",
+      "defaultValue": "spotforge",
+      "minLength": 1,
+      "maxLength": 64,
+      "metadata": {
+        "description": "Workshop/environment name; with the subscription and location it derives the resource suffix."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[deployment().location]"
+    },
+    "principalId": {
+      "type": "string",
+      "defaultValue": ""
+    },
+    "principalType": {
+      "type": "string",
+      "defaultValue": "User",
+      "allowedValues": [
+        "User",
+        "Group",
+        "ServicePrincipal"
+      ]
+    },
+    "apiExists": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "webExists": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "labPin": {
+      "type": "securestring"
+    },
+    "authSecret": {
+      "type": "securestring",
+      "defaultValue": "[toLower(replace(format('{0}{1}', newGuid(), newGuid()), '-', ''))]"
+    },
+    "proxySharedSecret": {
+      "type": "securestring",
+      "defaultValue": "[toLower(replace(format('{0}{1}', newGuid(), newGuid()), '-', ''))]"
+    },
+    "hfToken": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "authMode": {
+      "type": "string",
+      "defaultValue": "pin",
+      "allowedValues": [
+        "pin",
+        "easyauth"
+      ]
+    },
+    "enableEasyAuth": {
+      "type": "bool",
+      "defaultValue": false
+    },
+    "entraClientId": {
+      "type": "string",
+      "defaultValue": "00000000-0000-0000-0000-000000000000",
+      "metadata": {
+        "description": "EasyAuth requires an existing non-zero Entra application client GUID."
+      }
+    },
+    "entraClientSecret": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "allowedPrincipalId": {
+      "type": "string",
+      "defaultValue": "00000000-0000-0000-0000-000000000000",
+      "metadata": {
+        "description": "EasyAuth requires the attendee non-zero Entra user object GUID, not a UPN or client ID."
+      }
+    },
+    "candidateRegions": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Comma-separated regions; empty uses the API default region list."
+      }
+    },
+    "maxClusterTtlMinutes": {
+      "type": "int",
+      "defaultValue": 120,
+      "minValue": 1
+    },
+    "schedulerIntervalSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "minValue": 1
+    },
+    "reaperIntervalSeconds": {
+      "type": "int",
+      "defaultValue": 300,
+      "minValue": 1
+    },
+    "deployImagesFromSource": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Build the API, web and worker images inside Azure from sourceRepoUrl (portal path). azd passes false and builds via its hooks/services."
+      }
+    },
+    "sourceRepoUrl": {
+      "type": "string",
+      "defaultValue": "https://github.com/CompulsiveD/SpotForge.git",
+      "metadata": {
+        "description": "Public Git repository cloned by the in-Azure image build."
+      }
+    },
+    "sourceRef": {
+      "type": "string",
+      "defaultValue": "main",
+      "metadata": {
+        "description": "Branch, tag or commit of sourceRepoUrl to build."
+      }
+    },
+    "buildCudaWorker": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Also build the optional CUDA worker image (spotforge-worker:v1-cuda)."
+      }
+    },
+    "imageTag": {
+      "type": "string",
+      "defaultValue": "[utcNow('yyyyMMddHHmmss')]",
+      "metadata": {
+        "description": "Tag for API/web images built from source; a new tag per deployment forces a rebuild."
+      }
+    }
+  },
+  "variables": {
+    "suffix": "[take(uniqueString(subscription().id, parameters('environmentName'), parameters('location')), 4)]",
+    "easyAuthEnabled": "[or(parameters('enableEasyAuth'), equals(parameters('authMode'), 'easyauth'))]",
+    "bootstrapImage": "mcr.microsoft.com/dotnet/samples:aspnetapp"
+  },
+  "resources": {
+    "controlGroup": {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2025-04-01",
+      "name": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "SecurityControl": "Ignore",
+        "azd-env-name": "[parameters('environmentName')]"
+      }
+    },
+    "computeGroup": {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2025-04-01",
+      "name": "[format('rg-spotforge-compute-{0}', variables('suffix'))]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "SecurityControl": "Ignore",
+        "azd-env-name": "[parameters('environmentName')]"
+      }
+    },
+    "existingBackend": {
+      "condition": "[parameters('apiExists')]",
+      "existing": true,
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2025-01-01",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "name": "[format('spotforge-api-{0}', variables('suffix'))]",
+      "dependsOn": [
+        "controlGroup"
+      ]
+    },
+    "existingFrontend": {
+      "condition": "[parameters('webExists')]",
+      "existing": true,
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2025-01-01",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "name": "[format('spotforge-web-{0}', variables('suffix'))]",
+      "dependsOn": [
+        "controlGroup"
+      ]
+    },
+    "data": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-data",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "18126528504496519978"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "containerDefinitions": [
+              {
+                "name": "jobs",
+                "partitionKey": "/id"
+              },
+              {
+                "name": "items",
+                "partitionKey": "/jobId"
+              },
+              {
+                "name": "events",
+                "partitionKey": "/jobId"
+              },
+              {
+                "name": "snapshots",
+                "partitionKey": "/kind"
+              }
+            ]
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2025-01-01",
+              "name": "[format('spotforge{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "kind": "StorageV2",
+              "sku": {
+                "name": "Standard_LRS"
+              },
+              "properties": {
+                "minimumTlsVersion": "TLS1_2",
+                "supportsHttpsTrafficOnly": true,
+                "allowBlobPublicAccess": false,
+                "allowSharedKeyAccess": false,
+                "defaultToOAuthAuthentication": true
+              }
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}', format('spotforge{0}', parameters('suffix')), 'default')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', format('spotforge{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}/{2}', format('spotforge{0}', parameters('suffix')), 'default', 'artifacts')]",
+              "properties": {
+                "publicAccess": "None"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts/blobServices', format('spotforge{0}', parameters('suffix')), 'default')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Storage/storageAccounts/queueServices",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}', format('spotforge{0}', parameters('suffix')), 'default')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.Storage/storageAccounts', format('spotforge{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts",
+              "apiVersion": "2025-04-15",
+              "name": "[format('spotforge-cosmos-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "kind": "GlobalDocumentDB",
+              "properties": {
+                "databaseAccountOfferType": "Standard",
+                "disableLocalAuth": true,
+                "capabilities": [
+                  {
+                    "name": "EnableServerless"
+                  }
+                ],
+                "consistencyPolicy": {
+                  "defaultConsistencyLevel": "Session"
+                },
+                "locations": [
+                  {
+                    "locationName": "[parameters('location')]",
+                    "failoverPriority": 0,
+                    "isZoneRedundant": false
+                  }
+                ]
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases",
+              "apiVersion": "2025-04-15",
+              "name": "[format('{0}/{1}', format('spotforge-cosmos-{0}', parameters('suffix')), 'spotforge')]",
+              "properties": {
+                "resource": {
+                  "id": "spotforge"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts', format('spotforge-cosmos-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "containers",
+                "count": "[length(variables('containerDefinitions'))]"
+              },
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers",
+              "apiVersion": "2025-04-15",
+              "name": "[format('{0}/{1}/{2}', format('spotforge-cosmos-{0}', parameters('suffix')), 'spotforge', variables('containerDefinitions')[copyIndex()].name)]",
+              "properties": {
+                "resource": "[union(createObject('id', variables('containerDefinitions')[copyIndex()].name, 'partitionKey', createObject('paths', createArray(variables('containerDefinitions')[copyIndex()].partitionKey), 'kind', 'Hash', 'version', 2)), if(equals(variables('containerDefinitions')[copyIndex()].name, 'snapshots'), createObject('defaultTtl', 1800), createObject()))]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.DocumentDB/databaseAccounts/sqlDatabases', format('spotforge-cosmos-{0}', parameters('suffix')), 'spotforge')]"
+              ]
+            }
+          ],
+          "outputs": {
+            "storageAccountName": {
+              "type": "string",
+              "value": "[format('spotforge{0}', parameters('suffix'))]"
+            },
+            "cosmosAccountName": {
+              "type": "string",
+              "value": "[format('spotforge-cosmos-{0}', parameters('suffix'))]"
+            },
+            "cosmosEndpoint": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.DocumentDB/databaseAccounts', format('spotforge-cosmos-{0}', parameters('suffix'))), '2025-04-15').documentEndpoint]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "controlGroup"
+      ]
+    },
+    "monitoring": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-monitoring",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "10744598502707910535"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2025-02-01",
+              "name": "[format('spotforge-logs-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": 30
+              }
+            }
+          ],
+          "outputs": {
+            "logAnalyticsWorkspaceId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix')))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "controlGroup"
+      ]
+    },
+    "registry": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-acr",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "12918661702479193239"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ContainerRegistry/registries",
+              "apiVersion": "2025-04-01",
+              "name": "[format('spotforgeacr{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "sku": {
+                "name": "Standard"
+              },
+              "properties": {
+                "adminUserEnabled": false,
+                "anonymousPullEnabled": false,
+                "policies": {
+                  "azureADAuthenticationAsArmPolicy": {
+                    "status": "enabled"
+                  }
+                }
+              }
+            }
+          ],
+          "outputs": {
+            "acrName": {
+              "type": "string",
+              "value": "[format('spotforgeacr{0}', parameters('suffix'))]"
+            },
+            "acrLoginServer": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "controlGroup"
+      ]
+    },
+    "localDataAccess": {
+      "condition": "[not(empty(parameters('principalId')))]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-local-data-access",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "storageAccountName": {
+            "value": "[reference('data').outputs.storageAccountName.value]"
+          },
+          "cosmosAccountName": {
+            "value": "[reference('data').outputs.cosmosAccountName.value]"
+          },
+          "principalId": {
+            "value": "[parameters('principalId')]"
+          },
+          "principalType": {
+            "value": "[parameters('principalType')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "11616391957451275348"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string"
+            },
+            "cosmosAccountName": {
+              "type": "string"
+            },
+            "principalId": {
+              "type": "string"
+            },
+            "principalType": {
+              "type": "string",
+              "defaultValue": "ServicePrincipal",
+              "allowedValues": [
+                "User",
+                "Group",
+                "ServicePrincipal"
+              ]
+            }
+          },
+          "variables": {
+            "storageRoles": [
+              "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+              "974c5e8b-45b9-4653-ba55-5f855dd0fb88"
+            ]
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "storageAccess",
+                "count": "[length(variables('storageRoles'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('principalId'), variables('storageRoles')[copyIndex()])]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "[parameters('principalType')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageRoles')[copyIndex()])]"
+              }
+            },
+            {
+              "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+              "apiVersion": "2025-04-15",
+              "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('principalId'), '00000000-0000-0000-0000-000000000002'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')))]",
+                "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "controlGroup",
+        "data"
+      ]
+    },
+    "localSubscriptionAccess": {
+      "condition": "[not(empty(parameters('principalId')))]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-local-subscription-access",
+      "location": "[deployment().location]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "principalId": {
+            "value": "[parameters('principalId')]"
+          },
+          "principalType": {
+            "value": "[parameters('principalType')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "18227062438262568895"
+            }
+          },
+          "parameters": {
+            "principalId": {
+              "type": "string"
+            },
+            "principalType": {
+              "type": "string",
+              "defaultValue": "ServicePrincipal",
+              "allowedValues": [
+                "User",
+                "Group",
+                "ServicePrincipal"
+              ]
+            }
+          },
+          "variables": {
+            "roles": [
+              "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+              "e82342c9-ac7f-422b-af64-e426d2e12b2d"
+            ]
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "access",
+                "count": "[length(variables('roles'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[guid(subscription().id, parameters('principalId'), variables('roles')[copyIndex()])]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "[parameters('principalType')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roles')[copyIndex()])]"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "identities": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-identities",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "8091669886687154266"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "identityOperatorRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f1a07417-d97a-45cb-824c-7a7467783830')]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-control-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-aks-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-kubelet-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-worker-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-web-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), variables('identityOperatorRole'))]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[variables('identityOperatorRole')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), variables('identityOperatorRole'))]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[variables('identityOperatorRole')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix'))), variables('identityOperatorRole'))]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[variables('identityOperatorRole')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), 'managed-identity-contributor')]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'e40ec5ca-96e0-45a2-b4ff-59039f2c2b59')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "acrPull",
+                "count": "[length(createArray('kubelet', 'control'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-{0}-{1}', createArray('kubelet', 'control')[copyIndex()], parameters('suffix'))), '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+              "properties": {
+                "principalId": "[if(equals(copyIndex(), 0), reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix'))), '2024-11-30').principalId, reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId)]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), 'log-analytics-contributor')]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '92aaf0da-9dab-42b6-94a3-d43ce8d16293')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix'))), '7f951dda-4ed3-4680-a7ca-43fe172d538d')]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "copy": {
+                "name": "dataAccess",
+                "count": "[length(createArray('control', 'worker'))]"
+              },
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('spotforge-{0}-data-access', createArray('control', 'worker')[copyIndex()])]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "storageAccountName": {
+                    "value": "[format('spotforge{0}', parameters('suffix'))]"
+                  },
+                  "cosmosAccountName": {
+                    "value": "[format('spotforge-cosmos-{0}', parameters('suffix'))]"
+                  },
+                  "principalId": "[if(equals(copyIndex(), 0), createObject('value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId), createObject('value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix'))), '2024-11-30').principalId))]"
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.49.2.45890",
+                      "templateHash": "11616391957451275348"
+                    }
+                  },
+                  "parameters": {
+                    "storageAccountName": {
+                      "type": "string"
+                    },
+                    "cosmosAccountName": {
+                      "type": "string"
+                    },
+                    "principalId": {
+                      "type": "string"
+                    },
+                    "principalType": {
+                      "type": "string",
+                      "defaultValue": "ServicePrincipal",
+                      "allowedValues": [
+                        "User",
+                        "Group",
+                        "ServicePrincipal"
+                      ]
+                    }
+                  },
+                  "variables": {
+                    "storageRoles": [
+                      "ba92f5b4-2d11-453d-a403-e96b0029c9fe",
+                      "974c5e8b-45b9-4653-ba55-5f855dd0fb88"
+                    ]
+                  },
+                  "resources": [
+                    {
+                      "copy": {
+                        "name": "storageAccess",
+                        "count": "[length(variables('storageRoles'))]"
+                      },
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName'))]",
+                      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('principalId'), variables('storageRoles')[copyIndex()])]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "[parameters('principalType')]",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageRoles')[copyIndex()])]"
+                      }
+                    },
+                    {
+                      "type": "Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments",
+                      "apiVersion": "2025-04-15",
+                      "name": "[format('{0}/{1}', parameters('cosmosAccountName'), guid(resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')), parameters('principalId'), '00000000-0000-0000-0000-000000000002'))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "roleDefinitionId": "[format('{0}/sqlRoleDefinitions/00000000-0000-0000-0000-000000000002', resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName')))]",
+                        "scope": "[resourceId('Microsoft.DocumentDB/databaseAccounts', parameters('cosmosAccountName'))]"
+                      }
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "controlPrincipalId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').principalId]"
+            },
+            "controlIdentityClientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').clientId]"
+            },
+            "aksIdentityClientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix'))), '2024-11-30').clientId]"
+            },
+            "kubeletIdentityClientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix'))), '2024-11-30').clientId]"
+            },
+            "workerIdentityClientId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix'))), '2024-11-30').clientId]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "controlGroup",
+        "data",
+        "monitoring",
+        "registry"
+      ]
+    },
+    "computeAccess": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-compute-access",
+      "resourceGroup": "[format('rg-spotforge-compute-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "principalId": {
+            "value": "[reference('identities').outputs.controlPrincipalId.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "4461020056617169658"
+            }
+          },
+          "parameters": {
+            "principalId": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "roles": [
+              "ed7f3fbd-7b88-4dd4-9017-9adb7ce333f8",
+              "b24988ac-6180-42a0-ab88-20f7382dd24c"
+            ]
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "access",
+                "count": "[length(variables('roles'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[guid(resourceGroup().id, parameters('principalId'), variables('roles')[copyIndex()])]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roles')[copyIndex()])]"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "computeGroup",
+        "identities"
+      ]
+    },
+    "controlSubscriptionAccess": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-control-subscription-access",
+      "location": "[deployment().location]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "principalId": {
+            "value": "[reference('identities').outputs.controlPrincipalId.value]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "18227062438262568895"
+            }
+          },
+          "parameters": {
+            "principalId": {
+              "type": "string"
+            },
+            "principalType": {
+              "type": "string",
+              "defaultValue": "ServicePrincipal",
+              "allowedValues": [
+                "User",
+                "Group",
+                "ServicePrincipal"
+              ]
+            }
+          },
+          "variables": {
+            "roles": [
+              "acdd72a7-3385-48ef-bd42-f606fba81ae7",
+              "e82342c9-ac7f-422b-af64-e426d2e12b2d"
+            ]
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "access",
+                "count": "[length(variables('roles'))]"
+              },
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[guid(subscription().id, parameters('principalId'), variables('roles')[copyIndex()])]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "[parameters('principalType')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('roles')[copyIndex()])]"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "identities"
+      ]
+    },
+    "buildImages": {
+      "condition": "[parameters('deployImagesFromSource')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-build-images",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          },
+          "sourceRepoUrl": {
+            "value": "[parameters('sourceRepoUrl')]"
+          },
+          "sourceRef": {
+            "value": "[parameters('sourceRef')]"
+          },
+          "buildCudaWorker": {
+            "value": "[parameters('buildCudaWorker')]"
+          },
+          "imageTag": {
+            "value": "[parameters('imageTag')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "8854647102659282044"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            },
+            "sourceRepoUrl": {
+              "type": "string"
+            },
+            "sourceRef": {
+              "type": "string"
+            },
+            "buildCudaWorker": {
+              "type": "bool"
+            },
+            "imageTag": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "$fxv#0": "#!/bin/bash\n# SpotForge portal-path image build (runs inside Microsoft.Resources/deploymentScripts, AzureCLI).\n# Builds API, web and worker images in ACR from a Git context, mirroring infra/hooks/postprovision.sh.\nset -euo pipefail\n\n: \"${ACR_NAME:?ACR_NAME is required}\"\n: \"${RESOURCE_GROUP:?RESOURCE_GROUP is required}\"\n: \"${SOURCE_REPO:?SOURCE_REPO is required}\"\n: \"${SOURCE_REF:?SOURCE_REF is required}\"\n: \"${IMAGE_TAG:?IMAGE_TAG is required}\"\nBUILD_CUDA=${BUILD_CUDA:-false}\nSUBSCRIPTION_ID=${SUBSCRIPTION_ID:-}\nPROVIDER_NAMESPACES=${PROVIDER_NAMESPACES:-Microsoft.ContainerService Microsoft.Compute Microsoft.Insights Microsoft.OperationsManagement Microsoft.ContainerInstance Microsoft.Network}\nRBAC_ATTEMPTS=${RBAC_ATTEMPTS:-20}\nRBAC_DELAY_SECONDS=${RBAC_DELAY_SECONDS:-30}\nPROVIDER_WAIT_SECONDS=${PROVIDER_WAIT_SECONDS:-900}\n\nlog_dir=\"$PWD/spotforge-build-logs\"\nmkdir -p \"$log_dir\"\n\nif [ -n \"$SUBSCRIPTION_ID\" ]; then\n  az account set --subscription \"$SUBSCRIPTION_ID\" --only-show-errors || true\nfi\n\n# Git context \"<repo>#<ref>:<folder>\": the folder is the build context, so -f/--file are relative to it.\nctx() {\n  printf '%s#%s:%s' \"$SOURCE_REPO\" \"$SOURCE_REF\" \"$1\"\n}\n\nis_rbac_error() {\n  grep -Eqi 'AuthorizationFailed|does not have authorization|AuthorizationPermissionMismatch|InvalidAuthenticationToken' \"$1\"\n}\n\n# run_logged <name> <command...>: logs to a file, retries only on RBAC-propagation errors.\nrun_logged() {\n  local name=$1\n  shift\n  local log=\"$log_dir/$name.log\"\n  local attempt=1\n  while :; do\n    if \"$@\" >\"$log\" 2>&1; then\n      echo \"[$name] succeeded\"\n      return 0\n    fi\n    if [ \"$attempt\" -lt \"$RBAC_ATTEMPTS\" ] && is_rbac_error \"$log\"; then\n      echo \"[$name] permission not effective yet (attempt $attempt/$RBAC_ATTEMPTS); retrying in ${RBAC_DELAY_SECONDS}s...\"\n      attempt=$((attempt + 1))\n      sleep \"$RBAC_DELAY_SECONDS\"\n      continue\n    fi\n    echo \"[$name] FAILED. Log follows:\" >&2\n    cat \"$log\" >&2\n    return 1\n  done\n}\n\necho \"Source: $SOURCE_REPO (ref $SOURCE_REF); registry: $ACR_NAME; image tag: $IMAGE_TAG; CUDA: $BUILD_CUDA\"\n\n# 1. Request runtime provider registration (asynchronous; polled in step 3).\nfor ns in $PROVIDER_NAMESPACES; do\n  run_logged \"register-$ns\" az provider register --namespace \"$ns\" --only-show-errors\ndone\n\n# Wait until the ACR-scoped Contributor assignment is effective before starting builds.\nrun_logged acr-access az acr show -n \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --query loginServer -o tsv --only-show-errors\n\n# 2. Build every image concurrently from the Git context.\nnames=()\npids=()\nstart() {\n  local name=$1\n  shift\n  run_logged \"$name\" \"$@\" &\n  names+=(\"$name\")\n  pids+=(\"$!\")\n}\n\nstart api az acr build -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --platform linux/amd64 \\\n  -t \"spotforge-api:$IMAGE_TAG\" --only-show-errors \"$(ctx src/api)\"\nstart web az acr build -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --platform linux/amd64 \\\n  -t \"spotforge-web:$IMAGE_TAG\" --only-show-errors \"$(ctx src/web)\"\nstart worker-amd64 az acr build -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --platform linux/amd64 \\\n  -t spotforge-worker:v1-amd64 --only-show-errors \"$(ctx src/worker)\"\nstart worker-arm64 az acr build -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --platform linux/arm64 \\\n  -t spotforge-worker:v1-arm64 --only-show-errors \"$(ctx src/worker)\"\nif [ \"$BUILD_CUDA\" = true ]; then\n  start worker-cuda az acr build -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --platform linux/amd64 \\\n    -t spotforge-worker:v1-cuda -f Dockerfile.cuda --only-show-errors \"$(ctx src/worker)\"\nfi\n\n# Always wait for every build, even after one fails.\nstatus=0\nfor i in \"${!pids[@]}\"; do\n  if ! wait \"${pids[$i]}\"; then\n    echo \"Build '${names[$i]}' failed.\" >&2\n    status=1\n  fi\ndone\n[ \"$status\" -eq 0 ] || { echo 'One or more image builds failed; worker manifest not published.' >&2; exit 1; }\n\necho 'Publishing the worker v1 multi-architecture manifest...'\nrun_logged worker-manifest az acr run -r \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" \\\n  --file multiarch-manifest.acr.yaml --set tag=v1 --only-show-errors \"$(ctx src/worker)\"\n\nfor f in \"$log_dir\"/*.log; do\n  echo \"===== $(basename \"$f\") =====\"\n  tail -n 40 \"$f\"\ndone\n\n# 3. Bounded wait for provider registration; registration continues in Azure if this times out.\ndeadline=$(( $(date +%s) + PROVIDER_WAIT_SECONDS ))\nfor ns in $PROVIDER_NAMESPACES; do\n  while :; do\n    state=$(az provider show --namespace \"$ns\" --query registrationState -o tsv --only-show-errors 2>/dev/null || echo Unknown)\n    if [ \"$state\" = Registered ]; then\n      echo \"$ns: Registered\"\n      break\n    fi\n    if [ \"$(date +%s)\" -ge \"$deadline\" ]; then\n      echo \"WARNING: $ns is still '$state'; registration continues in the background.\" >&2\n      break\n    fi\n    sleep 15\n  done\ndone\n\n# 4. Deployment outputs.\nlogin_server=$(az acr show -n \"$ACR_NAME\" -g \"$RESOURCE_GROUP\" --query loginServer -o tsv --only-show-errors)\ncuda_image=''\nif [ \"$BUILD_CUDA\" = true ]; then\n  cuda_image=\"$login_server/spotforge-worker:v1-cuda\"\nfi\njq -n \\\n  --arg api \"$login_server/spotforge-api:$IMAGE_TAG\" \\\n  --arg web \"$login_server/spotforge-web:$IMAGE_TAG\" \\\n  --arg worker \"$login_server/spotforge-worker:v1\" \\\n  --arg cuda \"$cuda_image\" \\\n  '{apiImage: $api, webImage: $web, workerImage: $worker, cudaWorkerImage: $cuda}' >\"$AZ_SCRIPTS_OUTPUT_PATH\"\necho 'SpotForge images built successfully.'\n",
+            "contributorRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+              "apiVersion": "2024-11-30",
+              "name": "[format('spotforge-deploy-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]"
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix')))]",
+              "name": "[guid(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix'))), variables('contributorRole'))]",
+              "properties": {
+                "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix'))), '2024-11-30').principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[variables('contributorRole')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deploymentScripts",
+              "apiVersion": "2023-08-01",
+              "name": "[format('spotforge-build-images-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "kind": "AzureCLI",
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix'))))]": {}
+                }
+              },
+              "properties": {
+                "azCliVersion": "2.92.0",
+                "scriptContent": "[variables('$fxv#0')]",
+                "environmentVariables": [
+                  {
+                    "name": "ACR_NAME",
+                    "value": "[format('spotforgeacr{0}', parameters('suffix'))]"
+                  },
+                  {
+                    "name": "RESOURCE_GROUP",
+                    "value": "[resourceGroup().name]"
+                  },
+                  {
+                    "name": "SUBSCRIPTION_ID",
+                    "value": "[subscription().subscriptionId]"
+                  },
+                  {
+                    "name": "SOURCE_REPO",
+                    "value": "[parameters('sourceRepoUrl')]"
+                  },
+                  {
+                    "name": "SOURCE_REF",
+                    "value": "[parameters('sourceRef')]"
+                  },
+                  {
+                    "name": "IMAGE_TAG",
+                    "value": "[parameters('imageTag')]"
+                  },
+                  {
+                    "name": "BUILD_CUDA",
+                    "value": "[if(parameters('buildCudaWorker'), 'true', 'false')]"
+                  },
+                  {
+                    "name": "PROVIDER_NAMESPACES",
+                    "value": "[join(reference(subscriptionResourceId('Microsoft.Resources/deployments', 'spotforge-provider-registrar'), '2025-04-01').outputs.providerNamespaces.value, ' ')]"
+                  }
+                ],
+                "timeout": "PT90M",
+                "retentionInterval": "PT2H",
+                "cleanupPreference": "OnSuccess",
+                "forceUpdateTag": "[parameters('imageTag')]"
+              },
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), 'Microsoft.Authorization/roleAssignments', guid(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix'))), variables('contributorRole')))]",
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix')))]",
+                "[subscriptionResourceId('Microsoft.Resources/deployments', 'spotforge-provider-registrar')]"
+              ]
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "spotforge-provider-registrar",
+              "subscriptionId": "[subscription().subscriptionId]",
+              "location": "[resourceGroup().location]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "principalId": {
+                    "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix'))), '2024-11-30').principalId]"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.49.2.45890",
+                      "templateHash": "15961168714778588783"
+                    }
+                  },
+                  "parameters": {
+                    "principalId": {
+                      "type": "string",
+                      "metadata": {
+                        "description": "Principal ID of the portal-path deploy identity (spotforge-deploy-<suffix>)."
+                      }
+                    }
+                  },
+                  "variables": {
+                    "namespaces": [
+                      "Microsoft.ContainerService",
+                      "Microsoft.Compute",
+                      "Microsoft.Insights",
+                      "Microsoft.OperationsManagement",
+                      "Microsoft.ContainerInstance",
+                      "Microsoft.Network"
+                    ]
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.Authorization/roleDefinitions",
+                      "apiVersion": "2022-04-01",
+                      "name": "[guid(subscription().id, 'spotforge-provider-registrar')]",
+                      "properties": {
+                        "roleName": "[format('SpotForge Provider Registrar ({0})', subscription().subscriptionId)]",
+                        "description": "Registers only the resource providers SpotForge needs at runtime.",
+                        "type": "CustomRole",
+                        "assignableScopes": [
+                          "[subscription().id]"
+                        ],
+                        "permissions": [
+                          {
+                            "actions": "[concat(map(variables('namespaces'), lambda('ns', format('{0}/register/action', lambdaVariables('ns')))), createArray('Microsoft.Resources/subscriptions/providers/read'))]",
+                            "notActions": []
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.Authorization/roleAssignments",
+                      "apiVersion": "2022-04-01",
+                      "name": "[guid(subscription().id, parameters('principalId'), subscriptionResourceId('Microsoft.Authorization/roleDefinitions', guid(subscription().id, 'spotforge-provider-registrar')))]",
+                      "properties": {
+                        "principalId": "[parameters('principalId')]",
+                        "principalType": "ServicePrincipal",
+                        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', guid(subscription().id, 'spotforge-provider-registrar'))]"
+                      },
+                      "dependsOn": [
+                        "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', guid(subscription().id, 'spotforge-provider-registrar'))]"
+                      ]
+                    }
+                  ],
+                  "outputs": {
+                    "providerNamespaces": {
+                      "type": "array",
+                      "value": "[variables('namespaces')]"
+                    }
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-deploy-{0}', parameters('suffix')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "deployIdentityName": {
+              "type": "string",
+              "value": "[format('spotforge-deploy-{0}', parameters('suffix'))]"
+            },
+            "apiImage": {
+              "type": "string",
+              "value": "[format('{0}/spotforge-api:{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer, parameters('imageTag'))]"
+            },
+            "webImage": {
+              "type": "string",
+              "value": "[format('{0}/spotforge-web:{1}', reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer, parameters('imageTag'))]"
+            },
+            "workerImage": {
+              "type": "string",
+              "value": "[format('{0}/spotforge-worker:v1', reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer)]"
+            },
+            "buildResult": {
+              "type": "object",
+              "value": "[reference(resourceId('Microsoft.Resources/deploymentScripts', format('spotforge-build-images-{0}', parameters('suffix'))), '2023-08-01').outputs]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "controlGroup",
+        "registry"
+      ]
+    },
+    "apps": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "spotforge-apps",
+      "resourceGroup": "[format('rg-spotforge-{0}', variables('suffix'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "suffix": {
+            "value": "[variables('suffix')]"
+          },
+          "apiExists": {
+            "value": "[parameters('apiExists')]"
+          },
+          "webExists": {
+            "value": "[parameters('webExists')]"
+          },
+          "imagesFromSource": {
+            "value": "[parameters('deployImagesFromSource')]"
+          },
+          "apiImage": "[if(parameters('deployImagesFromSource'), createObject('value', reference('buildImages').outputs.apiImage.value), if(parameters('apiExists'), createObject('value', reference('existingBackend').template.containers[0].image), createObject('value', variables('bootstrapImage'))))]",
+          "webImage": "[if(parameters('deployImagesFromSource'), createObject('value', reference('buildImages').outputs.webImage.value), if(parameters('webExists'), createObject('value', reference('existingFrontend').template.containers[0].image), createObject('value', variables('bootstrapImage'))))]",
+          "bootstrapImage": {
+            "value": "[variables('bootstrapImage')]"
+          },
+          "easyAuthEnabled": {
+            "value": "[variables('easyAuthEnabled')]"
+          },
+          "entraClientId": "[if(or(not(variables('easyAuthEnabled')), __bicep.isNonzeroGuid(trim(parameters('entraClientId')))), createObject('value', trim(parameters('entraClientId'))), createObject('value', fail('EasyAuth requires entraClientId to be a valid non-zero Entra application GUID.')))]",
+          "allowedPrincipalId": "[if(or(not(variables('easyAuthEnabled')), __bicep.isNonzeroGuid(trim(parameters('allowedPrincipalId')))), createObject('value', trim(parameters('allowedPrincipalId'))), createObject('value', fail('EasyAuth requires allowedPrincipalId to be a valid non-zero attendee Entra user object GUID.')))]",
+          "entraClientSecret": "[if(or(not(variables('easyAuthEnabled')), not(empty(trim(parameters('entraClientSecret'))))), createObject('value', parameters('entraClientSecret')), createObject('value', fail('EasyAuth requires a nonempty entraClientSecret.')))]",
+          "labPin": {
+            "value": "[parameters('labPin')]"
+          },
+          "authSecret": {
+            "value": "[parameters('authSecret')]"
+          },
+          "proxySharedSecret": {
+            "value": "[parameters('proxySharedSecret')]"
+          },
+          "hfToken": {
+            "value": "[parameters('hfToken')]"
+          },
+          "candidateRegions": {
+            "value": "[parameters('candidateRegions')]"
+          },
+          "maxClusterTtlMinutes": {
+            "value": "[parameters('maxClusterTtlMinutes')]"
+          },
+          "schedulerIntervalSeconds": {
+            "value": "[parameters('schedulerIntervalSeconds')]"
+          },
+          "reaperIntervalSeconds": {
+            "value": "[parameters('reaperIntervalSeconds')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.49.2.45890",
+              "templateHash": "69709379857945563"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string"
+            },
+            "suffix": {
+              "type": "string"
+            },
+            "candidateRegions": {
+              "type": "string"
+            },
+            "maxClusterTtlMinutes": {
+              "type": "int"
+            },
+            "schedulerIntervalSeconds": {
+              "type": "int"
+            },
+            "reaperIntervalSeconds": {
+              "type": "int"
+            },
+            "apiExists": {
+              "type": "bool"
+            },
+            "webExists": {
+              "type": "bool"
+            },
+            "imagesFromSource": {
+              "type": "bool",
+              "defaultValue": false,
+              "metadata": {
+                "description": "True when apiImage/webImage were built from source by build-images.bicep (portal path)."
+              }
+            },
+            "apiImage": {
+              "type": "string"
+            },
+            "webImage": {
+              "type": "string"
+            },
+            "bootstrapImage": {
+              "type": "string"
+            },
+            "easyAuthEnabled": {
+              "type": "bool"
+            },
+            "entraClientId": {
+              "type": "string"
+            },
+            "allowedPrincipalId": {
+              "type": "string"
+            },
+            "entraClientSecret": {
+              "type": "securestring"
+            },
+            "labPin": {
+              "type": "securestring"
+            },
+            "authSecret": {
+              "type": "securestring"
+            },
+            "proxySharedSecret": {
+              "type": "securestring"
+            },
+            "hfToken": {
+              "type": "securestring"
+            }
+          },
+          "variables": {
+            "apiBootstrapping": "[and(not(parameters('imagesFromSource')), or(not(parameters('apiExists')), equals(parameters('apiImage'), parameters('bootstrapImage'))))]",
+            "webBootstrapping": "[and(not(parameters('imagesFromSource')), or(not(parameters('webExists')), equals(parameters('webImage'), parameters('bootstrapImage'))))]"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.App/managedEnvironments",
+              "apiVersion": "2025-01-01",
+              "name": "[format('spotforge-env-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "properties": {
+                "appLogsConfiguration": {
+                  "destination": "log-analytics",
+                  "logAnalyticsConfiguration": {
+                    "customerId": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix'))), '2025-02-01').customerId]",
+                    "sharedKey": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix'))), '2025-02-01').primarySharedKey]"
+                  }
+                }
+              }
+            },
+            {
+              "type": "Microsoft.App/containerApps",
+              "apiVersion": "2025-01-01",
+              "name": "[format('spotforge-api-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "tags": {
+                "azd-service-name": "api"
+              },
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))))]": {}
+                }
+              },
+              "properties": {
+                "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', format('spotforge-env-{0}', parameters('suffix')))]",
+                "configuration": {
+                  "activeRevisionsMode": "Single",
+                  "ingress": {
+                    "external": false,
+                    "targetPort": 3001,
+                    "transport": "http",
+                    "allowInsecure": true
+                  },
+                  "registries": [
+                    {
+                      "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer]",
+                      "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix')))]"
+                    }
+                  ],
+                  "secrets": "[concat(createArray(createObject('name', 'lab-pin', 'value', parameters('labPin')), createObject('name', 'auth-secret', 'value', parameters('authSecret')), createObject('name', 'proxy-shared-secret', 'value', parameters('proxySharedSecret'))), if(empty(parameters('hfToken')), createArray(), createArray(createObject('name', 'hf-token', 'value', parameters('hfToken')))))]"
+                },
+                "template": {
+                  "containers": [
+                    {
+                      "name": "api",
+                      "image": "[parameters('apiImage')]",
+                      "resources": {
+                        "cpu": "[json('0.5')]",
+                        "memory": "1Gi"
+                      },
+                      "env": "[concat(createArray(createObject('name', 'NODE_ENV', 'value', 'production'), createObject('name', 'PORT', 'value', '3001'), createObject('name', 'AZURE_SUBSCRIPTION_ID', 'value', subscription().subscriptionId), createObject('name', 'AZURE_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-control-{0}', parameters('suffix'))), '2024-11-30').clientId), createObject('name', 'STORAGE_ACCOUNT_NAME', 'value', format('spotforge{0}', parameters('suffix'))), createObject('name', 'ARTIFACTS_CONTAINER', 'value', 'artifacts'), createObject('name', 'COSMOS_ENDPOINT', 'value', reference(resourceId('Microsoft.DocumentDB/databaseAccounts', format('spotforge-cosmos-{0}', parameters('suffix'))), '2025-04-15').documentEndpoint), createObject('name', 'COSMOS_DATABASE', 'value', 'spotforge'), createObject('name', 'AUTH_MODE', 'value', if(parameters('easyAuthEnabled'), 'easyauth', 'pin')), createObject('name', 'LAB_PIN', 'secretRef', 'lab-pin'), createObject('name', 'AUTH_SECRET', 'secretRef', 'auth-secret'), createObject('name', 'PROXY_SHARED_SECRET', 'secretRef', 'proxy-shared-secret'), createObject('name', 'COMPUTE_RESOURCE_GROUP', 'value', format('rg-spotforge-compute-{0}', parameters('suffix'))), createObject('name', 'AKS_CLUSTER_IDENTITY_ID', 'value', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-aks-{0}', parameters('suffix')))), createObject('name', 'AKS_KUBELET_IDENTITY_ID', 'value', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-kubelet-{0}', parameters('suffix')))), createObject('name', 'WORKER_IDENTITY_ID', 'value', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix')))), createObject('name', 'WORKER_IDENTITY_CLIENT_ID', 'value', reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-worker-{0}', parameters('suffix'))), '2024-11-30').clientId), createObject('name', 'ACR_LOGIN_SERVER', 'value', reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer), createObject('name', 'WORKER_IMAGE', 'value', 'spotforge-worker:v1'), createObject('name', 'WORKER_IMAGE_CUDA', 'value', 'spotforge-worker:v1-cuda'), createObject('name', 'LOG_ANALYTICS_WORKSPACE_ID', 'value', resourceId('Microsoft.OperationalInsights/workspaces', format('spotforge-logs-{0}', parameters('suffix')))), createObject('name', 'SYSTEM_POOL_VM_SIZES', 'value', 'Standard_D4as_v5,Standard_D4s_v5,Standard_D4ads_v5'), createObject('name', 'MAX_CLUSTER_TTL_MINUTES', 'value', string(parameters('maxClusterTtlMinutes'))), createObject('name', 'SCHEDULER_INTERVAL_SECONDS', 'value', string(parameters('schedulerIntervalSeconds'))), createObject('name', 'MONITOR_INTERVAL_SECONDS', 'value', '15'), createObject('name', 'REAPER_INTERVAL_SECONDS', 'value', string(parameters('reaperIntervalSeconds'))), createObject('name', 'SNAPSHOT_TTL_MINUTES', 'value', '20')), if(empty(parameters('hfToken')), createArray(), createArray(createObject('name', 'HF_TOKEN', 'secretRef', 'hf-token'))), if(empty(trim(parameters('candidateRegions'))), createArray(), createArray(createObject('name', 'CANDIDATE_REGIONS', 'value', parameters('candidateRegions')))), if(variables('apiBootstrapping'), createArray(createObject('name', 'ASPNETCORE_HTTP_PORTS', 'value', '3001')), createArray()))]",
+                      "probes": "[if(not(variables('apiBootstrapping')), createArray(createObject('type', 'Liveness', 'httpGet', createObject('path', '/api/health', 'port', 3001, 'scheme', 'HTTP'), 'initialDelaySeconds', 30, 'periodSeconds', 30), createObject('type', 'Readiness', 'httpGet', createObject('path', '/api/health', 'port', 3001, 'scheme', 'HTTP'), 'initialDelaySeconds', 10, 'periodSeconds', 10)), createArray())]"
+                    }
+                  ],
+                  "scale": {
+                    "minReplicas": 1,
+                    "maxReplicas": 1
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.App/managedEnvironments', format('spotforge-env-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.App/containerApps",
+              "apiVersion": "2025-01-01",
+              "name": "[format('spotforge-web-{0}', parameters('suffix'))]",
+              "location": "[parameters('location')]",
+              "tags": {
+                "azd-service-name": "web"
+              },
+              "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {
+                  "[format('{0}', resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix'))))]": {}
+                }
+              },
+              "properties": {
+                "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', format('spotforge-env-{0}', parameters('suffix')))]",
+                "configuration": {
+                  "activeRevisionsMode": "Single",
+                  "identitySettings": [
+                    {
+                      "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix')))]",
+                      "lifecycle": "None"
+                    }
+                  ],
+                  "ingress": {
+                    "external": true,
+                    "targetPort": 8080,
+                    "transport": "http",
+                    "allowInsecure": false
+                  },
+                  "registries": [
+                    {
+                      "server": "[reference(resourceId('Microsoft.ContainerRegistry/registries', format('spotforgeacr{0}', parameters('suffix'))), '2025-04-01').loginServer]",
+                      "identity": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('spotforge-web-{0}', parameters('suffix')))]"
+                    }
+                  ],
+                  "secrets": "[concat(createArray(createObject('name', 'proxy-shared-secret', 'value', parameters('proxySharedSecret'))), if(and(parameters('easyAuthEnabled'), not(empty(trim(parameters('entraClientSecret'))))), createArray(createObject('name', 'entra-client-secret', 'value', parameters('entraClientSecret'))), createArray()))]"
+                },
+                "template": {
+                  "containers": [
+                    {
+                      "name": "web",
+                      "image": "[parameters('webImage')]",
+                      "resources": {
+                        "cpu": "[json('0.25')]",
+                        "memory": "0.5Gi"
+                      },
+                      "env": "[concat(createArray(createObject('name', 'BACKEND_URL', 'value', format('http://{0}', format('spotforge-api-{0}', parameters('suffix')))), createObject('name', 'PROXY_SHARED_SECRET', 'secretRef', 'proxy-shared-secret'), createObject('name', 'EASYAUTH_ENABLED', 'value', if(parameters('easyAuthEnabled'), 'true', 'false'))), if(variables('webBootstrapping'), createArray(createObject('name', 'ASPNETCORE_HTTP_PORTS', 'value', '8080')), createArray()))]",
+                      "probes": "[if(not(variables('webBootstrapping')), createArray(createObject('type', 'Liveness', 'httpGet', createObject('path', '/healthz', 'port', 8080, 'scheme', 'HTTP'), 'initialDelaySeconds', 30, 'periodSeconds', 30), createObject('type', 'Readiness', 'httpGet', createObject('path', '/healthz', 'port', 8080, 'scheme', 'HTTP'), 'initialDelaySeconds', 10, 'periodSeconds', 10)), createArray())]"
+                    }
+                  ],
+                  "scale": {
+                    "minReplicas": 1,
+                    "maxReplicas": 1
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.App/managedEnvironments', format('spotforge-env-{0}', parameters('suffix')))]",
+                "[resourceId('Microsoft.App/containerApps', format('spotforge-api-{0}', parameters('suffix')))]"
+              ]
+            },
+            {
+              "type": "Microsoft.App/containerApps/authConfigs",
+              "apiVersion": "2025-01-01",
+              "name": "[format('{0}/{1}', format('spotforge-web-{0}', parameters('suffix')), 'current')]",
+              "properties": {
+                "platform": {
+                  "enabled": "[parameters('easyAuthEnabled')]"
+                },
+                "globalValidation": "[if(parameters('easyAuthEnabled'), createObject('unauthenticatedClientAction', 'RedirectToLoginPage', 'redirectToProvider', 'azureActiveDirectory'), createObject('unauthenticatedClientAction', 'AllowAnonymous'))]",
+                "httpSettings": {
+                  "requireHttps": true
+                },
+                "identityProviders": "[if(parameters('easyAuthEnabled'), createObject('azureActiveDirectory', createObject('enabled', true(), 'registration', createObject('clientId', parameters('entraClientId'), 'clientSecretSettingName', 'entra-client-secret', 'openIdIssuer', format('{0}{1}/v2.0', environment().authentication.loginEndpoint, subscription().tenantId)), 'validation', createObject('allowedAudiences', createArray(parameters('entraClientId'), format('api://{0}', parameters('entraClientId'))), 'defaultAuthorizationPolicy', createObject('allowedPrincipals', createObject('identities', createArray(parameters('allowedPrincipalId'))))))), createObject())]",
+                "login": {
+                  "tokenStore": {
+                    "enabled": false
+                  }
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.App/containerApps', format('spotforge-web-{0}', parameters('suffix')))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "environmentName": {
+              "type": "string",
+              "value": "[format('spotforge-env-{0}', parameters('suffix'))]"
+            },
+            "frontendUrl": {
+              "type": "string",
+              "value": "[format('https://{0}', reference(resourceId('Microsoft.App/containerApps', format('spotforge-web-{0}', parameters('suffix'))), '2025-01-01').configuration.ingress.fqdn)]"
+            },
+            "backendAppName": {
+              "type": "string",
+              "value": "[format('spotforge-api-{0}', parameters('suffix'))]"
+            },
+            "frontendAppName": {
+              "type": "string",
+              "value": "[format('spotforge-web-{0}', parameters('suffix'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "buildImages",
+        "computeAccess",
+        "controlGroup",
+        "controlSubscriptionAccess",
+        "existingBackend",
+        "existingFrontend",
+        "identities"
+      ]
+    }
+  },
+  "outputs": {
+    "AZURE_LOCATION": {
+      "type": "string",
+      "value": "[parameters('location')]"
+    },
+    "AZURE_TENANT_ID": {
+      "type": "string",
+      "value": "[subscription().tenantId]"
+    },
+    "AZURE_RESOURCE_GROUP": {
+      "type": "string",
+      "value": "[format('rg-spotforge-{0}', variables('suffix'))]"
+    },
+    "AZURE_CONTAINER_REGISTRY_ENDPOINT": {
+      "type": "string",
+      "value": "[reference('registry').outputs.acrLoginServer.value]"
+    },
+    "AZURE_CONTAINER_REGISTRY_NAME": {
+      "type": "string",
+      "value": "[reference('registry').outputs.acrName.value]"
+    },
+    "AZURE_CONTAINER_APPS_ENVIRONMENT_NAME": {
+      "type": "string",
+      "value": "[reference('apps').outputs.environmentName.value]"
+    },
+    "SPOTFORGE_SUFFIX": {
+      "type": "string",
+      "value": "[variables('suffix')]"
+    },
+    "SPOTFORGE_COMPUTE_RG": {
+      "type": "string",
+      "value": "[format('rg-spotforge-compute-{0}', variables('suffix'))]"
+    },
+    "SPOTFORGE_WEB_URL": {
+      "type": "string",
+      "value": "[reference('apps').outputs.frontendUrl.value]"
+    },
+    "SPOTFORGE_API_APP_NAME": {
+      "type": "string",
+      "value": "[reference('apps').outputs.backendAppName.value]"
+    },
+    "SPOTFORGE_WEB_APP_NAME": {
+      "type": "string",
+      "value": "[reference('apps').outputs.frontendAppName.value]"
+    },
+    "AZURE_COSMOS_ENDPOINT": {
+      "type": "string",
+      "value": "[reference('data').outputs.cosmosEndpoint.value]"
+    },
+    "AZURE_COSMOS_ACCOUNT_NAME": {
+      "type": "string",
+      "value": "[reference('data').outputs.cosmosAccountName.value]"
+    },
+    "AZURE_STORAGE_ACCOUNT_NAME": {
+      "type": "string",
+      "value": "[reference('data').outputs.storageAccountName.value]"
+    },
+    "SPOTFORGE_LOG_ANALYTICS_WORKSPACE_ID": {
+      "type": "string",
+      "value": "[reference('monitoring').outputs.logAnalyticsWorkspaceId.value]"
+    },
+    "SPOTFORGE_CONTROL_IDENTITY_CLIENT_ID": {
+      "type": "string",
+      "value": "[reference('identities').outputs.controlIdentityClientId.value]"
+    },
+    "SPOTFORGE_AKS_IDENTITY_CLIENT_ID": {
+      "type": "string",
+      "value": "[reference('identities').outputs.aksIdentityClientId.value]"
+    },
+    "SPOTFORGE_KUBELET_IDENTITY_CLIENT_ID": {
+      "type": "string",
+      "value": "[reference('identities').outputs.kubeletIdentityClientId.value]"
+    },
+    "SPOTFORGE_WORKER_IDENTITY_CLIENT_ID": {
+      "type": "string",
+      "value": "[reference('identities').outputs.workerIdentityClientId.value]"
+    }
+  }
+}

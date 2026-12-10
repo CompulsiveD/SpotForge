@@ -1,0 +1,50 @@
+name: Validate Deploy to Azure template
+
+on:
+  push:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/validate-template.yml'
+  pull_request:
+    paths:
+      - 'infra/**'
+      - '.github/workflows/validate-template.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Bicep (same version that generated azuredeploy.json)
+        run: |
+          version=$(jq -r '.metadata._generator.version // empty' infra/azuredeploy.json | cut -d. -f1-3)
+          if [ -n "$version" ]; then
+            az bicep install --version "v$version"
+          else
+            az bicep install
+          fi
+          az bicep version
+
+      - name: Lint main.bicep
+        run: az bicep lint --file infra/main.bicep
+
+      - name: Check azuredeploy.json drift and Form view parameters
+        run: sh infra/scripts/build-azuredeploy.sh --check
+
+      - name: Validate Form view against the uiFormDefinition schema
+        run: |
+          pip install --quiet check-jsonschema
+          check-jsonschema --schemafile https://schema.management.azure.com/schemas/2021-09-09/uiFormDefinition.schema.json infra/azuredeploy.portal.json
+
+      - name: Check build script syntax and line endings
+        run: |
+          bash -n infra/scripts/build-images.sh
+          if grep -q "$(printf '\r')" infra/scripts/build-images.sh; then
+            echo 'infra/scripts/build-images.sh must use LF line endings.' >&2
+            exit 1
+          fi

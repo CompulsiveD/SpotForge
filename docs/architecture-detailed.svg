@@ -1,0 +1,326 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1240" viewBox="0 0 2200 1240">
+<defs>
+<marker id="h-22d3ee" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/></marker>
+<marker id="h-8b8cf8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8b8cf8"/></marker>
+<marker id="h-34d399" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker>
+<marker id="h-fbbf24" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fbbf24"/></marker>
+<marker id="h-f87171" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f87171"/></marker>
+<marker id="h-60a5fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#60a5fa"/></marker>
+<marker id="h-f472b6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f472b6"/></marker>
+<marker id="h-9aa6b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa6b2"/></marker>
+</defs>
+<rect width="2200" height="1240" fill="#0b1016"/>
+<text x="24" y="58" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="38" fill="#e6edf3" font-weight="800" text-anchor="start">SpotForge</text>
+<text x="24" y="90" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="17" fill="#9aa6b2" font-weight="400" text-anchor="start">How a batch job picks the cheapest viable Spot region, spins up an ephemeral AKS cluster, runs Hugging Face models, and tears itself down</text>
+<line x1="1160" y1="52" x2="1186" y2="52" stroke="#22d3ee" stroke-width="3"/>
+<text x="1194" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">request</text>
+<line x1="1269.8" y1="52" x2="1295.8" y2="52" stroke="#8b8cf8" stroke-width="3"/>
+<text x="1303.8" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">arbitrage signals</text>
+<line x1="1453.6" y1="52" x2="1479.6" y2="52" stroke="#34d399" stroke-width="3"/>
+<text x="1487.6" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">state · Cosmos</text>
+<line x1="1615.1999999999998" y1="52" x2="1641.1999999999998" y2="52" stroke="#fbbf24" stroke-width="3"/>
+<text x="1649.1999999999998" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">work · queue</text>
+<line x1="1761.9999999999998" y1="52" x2="1787.9999999999998" y2="52" stroke="#60a5fa" stroke-width="3"/>
+<text x="1795.9999999999998" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">outputs</text>
+<line x1="1871.7999999999997" y1="52" x2="1897.7999999999997" y2="52" stroke="#f87171" stroke-width="3"/>
+<text x="1905.7999999999997" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">lifecycle · failure</text>
+<line x1="2070.3999999999996" y1="52" x2="2096.3999999999996" y2="52" stroke="#f472b6" stroke-width="3"/>
+<text x="2104.3999999999996" y="57" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">identity · pull</text>
+<text x="1160" y="88" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" font-weight="400" text-anchor="start">Lanes take the color of the flow they carry; dots mark where a component plugs in. No keys anywhere: every hop is Entra ID / managed identity.</text>
+<rect x="16" y="130" width="262" height="530" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="34" y="156" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">LEARNER</text>
+<rect x="292" y="130" width="748" height="530" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="310" y="156" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">CONTROL PLANE</text>
+<text x="452.6" y="156" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785">rg-spotforge-&lt;sfx&gt; · spotforge-env</text>
+<rect x="1054" y="130" width="394" height="530" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="1072" y="156" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">ARBITRAGE SIGNALS</text>
+<rect x="1462" y="130" width="722" height="530" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="1480" y="156" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">EPHEMERAL COMPUTE</text>
+<text x="1663.4" y="156" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785">rg-spotforge-compute-&lt;sfx&gt;</text>
+<rect x="32" y="174" width="230" height="150" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="54" cy="200" r="6" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<text x="70" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Browser</text>
+<text x="70" y="226" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Vue SPA · setup wizard</text>
+<text x="70" y="250" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Mission Control</text>
+<text x="70" y="270" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Gallery · Benchmarks</text>
+<text x="70" y="290" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">bearer token, never in URLs</text>
+<rect x="32" y="340" width="230" height="150" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="54" cy="366" r="6" fill="none" stroke="#f472b6" stroke-width="2"/>
+<text x="70" y="372" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Azure CLI</text>
+<text x="70" y="392" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">activities 1 – 3 · Bicep</text>
+<text x="70" y="416" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">az deployment sub create</text>
+<text x="70" y="436" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">az acr build × 4 images</text>
+<text x="70" y="456" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">cleanup.ps1 / cleanup.sh</text>
+<rect x="32" y="506" width="230" height="136" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="54" cy="532" r="6" fill="none" stroke="#fbbf24" stroke-width="2"/>
+<text x="70" y="538" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Lab PIN</text>
+<text x="70" y="558" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">pin mode (default)</text>
+<text x="70" y="582" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">az containerapp secret</text>
+<text x="70" y="602" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">show … lab-pin</text>
+<text x="70" y="622" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">or EasyAuth (Entra ID)</text>
+<rect x="310" y="174" width="290" height="196" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="332" cy="200" r="6" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<text x="348" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">spotforge-web</text>
+<text x="348" y="226" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">nginx :8080 · external ingress</text>
+<text x="330" y="254" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">PIN unlock  or  EasyAuth principal</text>
+<text x="330" y="274" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">adds X-SpotForge-Proxy-Key</text>
+<text x="330" y="294" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">X-SpotForge-Client-IP = last XFF</text>
+<text x="330" y="314" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">/api  →  internal backend</text>
+<rect x="310" y="386" width="290" height="256" rx="10" fill="#121a24" stroke="#263241"/>
+<text x="330" y="414" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="17" fill="#e6edf3" font-weight="700" text-anchor="start">Managed identities</text>
+<text x="330" y="434" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">user-assigned · zero secrets for data</text>
+<rect x="326" y="452" width="86" height="26" rx="14" fill="#f472b622" stroke="#f472b6" stroke-width="1"/>
+<text x="369.0" y="470.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">control</text>
+<text x="422" y="470" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">compute RG · data roles</text>
+<rect x="326" y="498" width="86" height="26" rx="14" fill="#f472b622" stroke="#f472b6" stroke-width="1"/>
+<text x="369.0" y="516.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">aks</text>
+<text x="422" y="516" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">cluster control plane</text>
+<rect x="326" y="544" width="86" height="26" rx="14" fill="#f472b622" stroke="#f472b6" stroke-width="1"/>
+<text x="369.0" y="562.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">kubelet</text>
+<text x="422" y="562" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">AcrPull on registry</text>
+<rect x="326" y="590" width="86" height="26" rx="14" fill="#f472b622" stroke="#f472b6" stroke-width="1"/>
+<text x="369.0" y="608.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">worker</text>
+<text x="422" y="608" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">federated per cluster</text>
+<rect x="620" y="174" width="404" height="468" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="642" cy="200" r="6" fill="none" stroke="#22d3ee" stroke-width="2"/>
+<text x="658" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">spotforge-api</text>
+<text x="658" y="226" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Express · TypeScript :3001 · internal · 1 replica</text>
+<circle cx="652" cy="250" r="12" fill="none" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="652" y="255" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="700" text-anchor="middle">1</text>
+<text x="676" y="249" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="500" text-anchor="start">persist intent</text>
+<text x="676" y="267" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">validate · Cosmos ETag · never side effects in handlers</text>
+<circle cx="652" cy="304" r="12" fill="none" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="652" y="309" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="700" text-anchor="middle">2</text>
+<text x="676" y="303" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="500" text-anchor="start">rank regions</text>
+<text x="676" y="321" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">quota ✓ · placement score · Spot $/hr · weight slider</text>
+<circle cx="652" cy="358" r="12" fill="none" stroke="#22d3ee" stroke-width="1.6"/>
+<text x="652" y="363" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="700" text-anchor="middle">3</text>
+<text x="676" y="357" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="500" text-anchor="start">reconcile</text>
+<text x="676" y="375" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">ARM + Kubernetes API · idempotent · restart-safe</text>
+<line x1="636" y1="392" x2="1008" y2="392" stroke="#263241"/>
+<text x="640" y="418" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start">in-process loops</text>
+<rect x="640" y="430" width="116" height="28" rx="14" fill="#34d39922" stroke="#34d399" stroke-width="1"/>
+<text x="698.0" y="449.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">reconciler 15 s</text>
+<rect x="764" y="430" width="120" height="28" rx="14" fill="#8b8cf822" stroke="#8b8cf8" stroke-width="1"/>
+<text x="824.0" y="449.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">scheduler 300 s</text>
+<rect x="892" y="430" width="112" height="28" rx="14" fill="#f8717122" stroke="#f87171" stroke-width="1"/>
+<text x="948.0" y="449.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">reaper 300 s</text>
+<text x="640" y="492" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">immediate  or  spot-window (wait for score ≥ min)</text>
+<text x="640" y="514" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">admission: cluster TTL ≤ 120 min · spotMaxPrice cap</text>
+<text x="640" y="536" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">completion = completed + failed == total items</text>
+<text x="640" y="558" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">cost = node-hours × live Spot price</text>
+<text x="640" y="600" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">/api/jobs · /arbitrage · /items · /benchmarks · /export</text>
+<text x="640" y="620" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">/spot/reaper · /auth/unlock · /config</text>
+<path d="M 262 228 L 306 228" fill="none" stroke="#22d3ee" stroke-width="2" marker-end="url(#h-22d3ee)"/>
+<text x="266" y="218" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#22d3ee" font-weight="500" text-anchor="start">HTTPS</text>
+<path d="M 600 228 L 616 228" fill="none" stroke="#22d3ee" stroke-width="2" marker-end="url(#h-22d3ee)"/>
+<text x="603" y="214" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="600" text-anchor="start">/api</text>
+<text x="603" y="248" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="11" fill="#22d3ee" font-weight="400" text-anchor="start">+key</text>
+<rect x="1070" y="174" width="362" height="106" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1092" cy="200" r="6" fill="none" stroke="#8b8cf8" stroke-width="2"/>
+<text x="1108" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Compute quota</text>
+<text x="1108" y="226" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Usages API · lowPriorityCores</text>
+<text x="1108" y="252" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">family + regional Spot vCPU · filters what can launch</text>
+<path d="M 1066 214 L 1028 214" fill="none" stroke="#8b8cf8" stroke-width="2" marker-end="url(#h-8b8cf8)"/>
+<rect x="1070" y="292" width="362" height="106" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1092" cy="318" r="6" fill="none" stroke="#8b8cf8" stroke-width="2"/>
+<text x="1108" y="324" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Spot Placement Score</text>
+<text x="1108" y="344" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">batched · 8 regions × 5 SKUs</text>
+<text x="1108" y="370" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">High · Medium · Low · eviction likelihood proxy</text>
+<path d="M 1066 332 L 1028 332" fill="none" stroke="#8b8cf8" stroke-width="2" marker-end="url(#h-8b8cf8)"/>
+<rect x="1070" y="410" width="362" height="106" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1092" cy="436" r="6" fill="none" stroke="#8b8cf8" stroke-width="2"/>
+<text x="1108" y="442" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Retail Prices</text>
+<text x="1108" y="462" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">public API · Spot meters</text>
+<text x="1108" y="488" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">$/hr per SKU per region · price cap · cost meter</text>
+<path d="M 1066 450 L 1028 450" fill="none" stroke="#8b8cf8" stroke-width="2" marker-end="url(#h-8b8cf8)"/>
+<rect x="1070" y="528" width="362" height="106" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1092" cy="554" r="6" fill="none" stroke="#8b8cf8" stroke-width="2"/>
+<text x="1108" y="560" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Resource SKUs</text>
+<text x="1108" y="580" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">per region · cached</text>
+<text x="1108" y="606" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">zone / location restrictions · system-pool fallback list</text>
+<path d="M 1066 568 L 1028 568" fill="none" stroke="#8b8cf8" stroke-width="2" marker-end="url(#h-8b8cf8)"/>
+<rect x="1478" y="174" width="690" height="468" rx="10" fill="#121a24" stroke="#263241"/>
+<circle cx="1500" cy="200" r="6" fill="none" stroke="#f87171" stroke-width="2"/>
+<text x="1516" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">AKS  sf-&lt;jobHex&gt;</text>
+<text x="1676" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">one cluster per job · best-ranked region</text>
+<text x="1516" y="228" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">tags: spotforge-managed=true · spotforge-job · spotforge-expires-at</text>
+<rect x="1494" y="244" width="206" height="128" rx="8" fill="#0b1016" stroke="#263241"/>
+<text x="1510" y="270" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="600" text-anchor="start">system pool</text>
+<text x="1510" y="292" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">1 node · Regular</text>
+<text x="1510" y="311" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">D4as_v5 → D4s_v5</text>
+<text x="1510" y="330" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">→ D4ads_v5 (quota-first)</text>
+<rect x="1712" y="244" width="440" height="128" rx="8" fill="#0b1016" stroke="#fbbf2455"/>
+<text x="1728" y="270" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="600" text-anchor="start">Spot capacity</text>
+<text x="1728" y="294" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#fbbf24" font-weight="700" text-anchor="start">fixed</text>
+<text x="1772" y="294" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">agent pool · priority Spot · eviction Delete</text>
+<text x="1772" y="312" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Cluster Autoscaler 1 → N · scalesetpriority taint</text>
+<text x="1728" y="338" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#fbbf24" font-weight="700" text-anchor="start">NAP</text>
+<text x="1772" y="338" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Karpenter NodePool spotforge-spot · multi-SKU</text>
+<text x="1772" y="356" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">fallback · price cap applied by SKU filtering only</text>
+<rect x="1494" y="386" width="658" height="242" rx="8" fill="#0b1016" stroke="#263241"/>
+<text x="1510" y="412" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">worker pods</text>
+<text x="1610" y="412" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Python · Hugging Face · Workload Identity → worker UAMI</text>
+<rect x="1510" y="426" width="150" height="50" rx="8" fill="#121a24" stroke="#263241"/>
+<text x="1585" y="446" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">image-generation</text>
+<text x="1585" y="465" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="middle">sd-turbo</text>
+<rect x="1670" y="426" width="150" height="50" rx="8" fill="#121a24" stroke="#263241"/>
+<text x="1745" y="446" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">text-extraction</text>
+<text x="1745" y="465" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="middle">Qwen2.5-0.5B</text>
+<rect x="1830" y="426" width="150" height="50" rx="8" fill="#121a24" stroke="#263241"/>
+<text x="1905" y="446" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">audio-transcription</text>
+<text x="1905" y="465" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="middle">whisper-tiny</text>
+<rect x="1990" y="426" width="150" height="50" rx="8" fill="#121a24" stroke="#263241"/>
+<text x="2065" y="446" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#e6edf3" font-weight="600" text-anchor="middle">embeddings</text>
+<text x="2065" y="465" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="middle">bge-small-en</text>
+<rect x="1510" y="494" width="69.6" height="26" rx="14" fill="#fbbf2422" stroke="#fbbf24" stroke-width="1"/>
+<text x="1544.8" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">dequeue</text>
+<rect x="1587.6" y="494" width="90.0" height="26" rx="14" fill="#34d39922" stroke="#34d399" stroke-width="1"/>
+<text x="1632.6" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">processing</text>
+<rect x="1685.6" y="494" width="110.39999999999999" height="26" rx="14" fill="#22d3ee22" stroke="#22d3ee" stroke-width="1"/>
+<text x="1740.8" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">infer · renew</text>
+<rect x="1804.0" y="494" width="96.8" height="26" rx="14" fill="#60a5fa22" stroke="#60a5fa" stroke-width="1"/>
+<text x="1852.4" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">upload blob</text>
+<rect x="1908.8" y="494" width="110.39999999999999" height="26" rx="14" fill="#34d39922" stroke="#34d399" stroke-width="1"/>
+<text x="1964.0" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">ETag complete</text>
+<rect x="2027.2" y="494" width="62.8" height="26" rx="14" fill="#fbbf2422" stroke="#fbbf24" stroke-width="1"/>
+<text x="2058.6" y="512.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">delete</text>
+<text x="1510" y="548" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">idempotent: terminal items skipped · duplicate attempts never overwrite the winner</text>
+<text x="1510" y="570" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">dequeue_count &gt; 5 → mark item failed → poison queue · transient errors → retry</text>
+<text x="1510" y="592" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">CPU image multi-arch (amd64 · arm64) · CUDA image for GPU SKUs</text>
+<path d="M 960 174 L 960 116 L 2100 116 L 2100 170" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#h-f87171)"/>
+<text x="1300" y="108" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#f87171" font-weight="500" text-anchor="start">provision · deploy · tear down a cluster per job  (ARM + Kubernetes API)</text>
+<rect x="16" y="686" width="2168" height="186" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="34" y="712" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">DATA PLANE</text>
+<text x="146.0" y="712" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785">identity-only · shared keys off · Cosmos local auth off</text>
+<text x="36" y="745" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="14" fill="#34d399" font-weight="700" text-anchor="start">Cosmos DB</text>
+<text x="123.39999999999999" y="745" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">jobs · items · events · snapshots</text>
+<rect x="470" y="729" width="1694" height="22" rx="11" fill="#34d39914" stroke="#34d39966"/>
+<line x1="484" y1="740" x2="2150" y2="740" stroke="#34d39988" stroke-width="1.5" stroke-dasharray="2 9"/>
+<text x="36" y="781" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="14" fill="#fbbf24" font-weight="700" text-anchor="start">job-&lt;jobHex&gt;</text>
+<text x="149.2" y="781" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">queue · base64 JSON · 1 per job</text>
+<rect x="470" y="765" width="1694" height="22" rx="11" fill="#fbbf2414" stroke="#fbbf2466"/>
+<line x1="484" y1="776" x2="2150" y2="776" stroke="#fbbf2488" stroke-width="1.5" stroke-dasharray="2 9"/>
+<text x="36" y="817" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="14" fill="#f87171" font-weight="700" text-anchor="start">job-&lt;jobHex&gt;-poison</text>
+<text x="209.4" y="817" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">queue · exhausted attempts</text>
+<rect x="470" y="801" width="1694" height="22" rx="11" fill="#f8717114" stroke="#f8717166"/>
+<line x1="484" y1="812" x2="2150" y2="812" stroke="#f8717188" stroke-width="1.5" stroke-dasharray="2 9"/>
+<text x="36" y="853" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="14" fill="#60a5fa" font-weight="700" text-anchor="start">artifacts</text>
+<text x="123.39999999999999" y="853" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">blob · jobs/{jobId}/{itemId}-{attemptId}</text>
+<rect x="470" y="837" width="1694" height="22" rx="11" fill="#60a5fa14" stroke="#60a5fa66"/>
+<line x1="484" y1="848" x2="2150" y2="848" stroke="#60a5fa88" stroke-width="1.5" stroke-dasharray="2 9"/>
+<path d="M 680 646 L 680 732" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#h-34d399)"/>
+<circle cx="680" cy="740" r="5" fill="#34d399" stroke="#0b1016" stroke-width="2"/>
+<text x="686" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#34d399" font-weight="600" text-anchor="start">state · ETag</text>
+<path d="M 790 646 L 790 768" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#h-fbbf24)"/>
+<circle cx="790" cy="776" r="5" fill="#fbbf24" stroke="#0b1016" stroke-width="2"/>
+<text x="796" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#fbbf24" font-weight="600" text-anchor="start">enqueue items</text>
+<path d="M 880 804 L 880 646" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#h-f87171)"/>
+<circle cx="880" cy="812" r="5" fill="#f87171" stroke="#0b1016" stroke-width="2"/>
+<text x="886" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f87171" font-weight="600" text-anchor="start">depth</text>
+<path d="M 950 840 L 950 646" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#h-60a5fa)"/>
+<circle cx="950" cy="848" r="5" fill="#60a5fa" stroke="#0b1016" stroke-width="2"/>
+<text x="956" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#60a5fa" font-weight="600" text-anchor="start">read · ZIP</text>
+<path d="M 1520 768 L 1520 646" fill="none" stroke="#fbbf24" stroke-width="2" marker-end="url(#h-fbbf24)"/>
+<circle cx="1520" cy="776" r="5" fill="#fbbf24" stroke="#0b1016" stroke-width="2"/>
+<text x="1526" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#fbbf24" font-weight="600" text-anchor="start">dequeue</text>
+<path d="M 1600 646 L 1600 732" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#h-34d399)"/>
+<circle cx="1600" cy="740" r="5" fill="#34d399" stroke="#0b1016" stroke-width="2"/>
+<text x="1606" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#34d399" font-weight="600" text-anchor="start">status · ETag</text>
+<path d="M 1700 646 L 1700 804" fill="none" stroke="#f87171" stroke-width="2" marker-end="url(#h-f87171)"/>
+<circle cx="1700" cy="812" r="5" fill="#f87171" stroke="#0b1016" stroke-width="2"/>
+<text x="1706" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f87171" font-weight="600" text-anchor="start">poison</text>
+<path d="M 1770 646 L 1770 840" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#h-60a5fa)"/>
+<circle cx="1770" cy="848" r="5" fill="#60a5fa" stroke="#0b1016" stroke-width="2"/>
+<text x="1776" y="676" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#60a5fa" font-weight="600" text-anchor="start">upload</text>
+<rect x="16" y="902" width="300" height="168" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="38" cy="928" r="6" fill="none" stroke="#9aa6b2" stroke-width="2"/>
+<text x="54" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Log Analytics</text>
+<text x="54" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">spotforge-logs-&lt;sfx&gt;</text>
+<text x="54" y="986" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">Container Apps console + system</text>
+<text x="54" y="1005" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">logs · AKS monitoring</text>
+<text x="54" y="1024" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">Mission Control timeline reads</text>
+<text x="54" y="1043" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">Cosmos events, not logs</text>
+<rect x="332" y="902" width="400" height="168" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="354" cy="928" r="6" fill="none" stroke="#60a5fa" stroke-width="2"/>
+<text x="370" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Outputs</text>
+<text x="370" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">served by the API · bearer auth</text>
+<text x="370" y="986" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Gallery with provenance (model · SKU · region · $)</text>
+<text x="370" y="1006" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">Cross-run benchmarks (items/min · $ per 100 items)</text>
+<text x="370" y="1026" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">ZIP + JSONL export, streamed</text>
+<text x="370" y="1046" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">content-type allowlist · nosniff</text>
+<path d="M 600 856 L 600 898" fill="none" stroke="#60a5fa" stroke-width="2" marker-end="url(#h-60a5fa)"/>
+<circle cx="600" cy="848" r="5" fill="#60a5fa" stroke="#0b1016" stroke-width="2"/>
+<rect x="748" y="902" width="420" height="168" rx="10" fill="#121a24" stroke="#f8717188" stroke-width="1.2"/>
+<circle cx="770" cy="928" r="6" fill="none" stroke="#f87171" stroke-width="2"/>
+<text x="786" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Spot eviction</text>
+<text x="786" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">the reason Spot is safe here</text>
+<text x="786" y="986" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">node evicted → message reappears after visibility</text>
+<text x="786" y="1006" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">timeout → another pod picks it up</text>
+<text x="786" y="1026" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">autoscaler / NAP replaces capacity · event logged</text>
+<text x="786" y="1046" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">5 failed attempts → item failed → poison</text>
+<rect x="1184" y="902" width="420" height="168" rx="10" fill="#121a24" stroke="#f8717188" stroke-width="1.2"/>
+<circle cx="1206" cy="928" r="6" fill="none" stroke="#f87171" stroke-width="2"/>
+<text x="1222" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Reaper</text>
+<text x="1222" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">every 300 s · single lease</text>
+<text x="1222" y="986" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">deletes clusters past spotforge-expires-at</text>
+<text x="1222" y="1006" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">removes federated creds sf-&lt;jobHex&gt; + queues</text>
+<text x="1222" y="1026" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">sweeps orphans tagged spotforge-managed</text>
+<text x="1222" y="1046" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">GET /api/spot/reaper · cleanup scripts as backstop</text>
+<rect x="1620" y="902" width="270" height="168" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1642" cy="928" r="6" fill="none" stroke="#f472b6" stroke-width="2"/>
+<text x="1658" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Container Registry</text>
+<text x="1658" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">spotforgeacr&lt;sfx&gt;</text>
+<text x="1658" y="986" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">spotforge-api · spotforge-web</text>
+<text x="1658" y="1005" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">spotforge-worker :v1 amd64+arm64</text>
+<text x="1658" y="1024" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">spotforge-worker :v1-cuda</text>
+<text x="1658" y="1043" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">built with az acr build</text>
+<path d="M 1860 898 L 1860 646" fill="none" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-f472b6)"/>
+<text x="1866" y="890" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f472b6" font-weight="600" text-anchor="start">AcrPull · kubelet UAMI</text>
+<rect x="1906" y="902" width="278" height="168" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<circle cx="1928" cy="928" r="6" fill="none" stroke="#fbbf24" stroke-width="2"/>
+<text x="1944" y="934" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="18" fill="#e6edf3" font-weight="700" text-anchor="start">Hugging Face Hub</text>
+<text x="1944" y="954" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">huggingface.co</text>
+<text x="1944" y="986" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">model metadata → API validation</text>
+<text x="1944" y="1005" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">weights → worker at pulling-model</text>
+<text x="1944" y="1024" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">optional HF_TOKEN (gated models)</text>
+<text x="1944" y="1043" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">downloaded once per node</text>
+<path d="M 2080 898 L 2080 646" fill="none" stroke="#f472b6" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#h-f472b6)"/>
+<text x="2086" y="890" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f472b6" font-weight="600" text-anchor="start">weights</text>
+<rect x="16" y="1104" width="2168" height="116" rx="14" fill="none" stroke="#2b3644" stroke-width="1.5" stroke-dasharray="6 6"/>
+<text x="34" y="1130" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="600" text-anchor="start" letter-spacing="2">JOB LIFECYCLE</text>
+<text x="176.6" y="1130" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="12" fill="#6b7785">reconciler-driven state machine · ETag transitions · cancel = intent</text>
+<rect x="40" y="1156" width="137.2" height="32" rx="14" fill="#22d3ee22" stroke="#22d3ee" stroke-width="1"/>
+<text x="108.6" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">initializing</text>
+<text x="191.2" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="205.2" y="1156" width="77.0" height="32" rx="14" fill="#22d3ee22" stroke="#22d3ee" stroke-width="1"/>
+<text x="243.7" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">draft</text>
+<text x="296.2" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="310.2" y="1156" width="111.39999999999999" height="32" rx="14" fill="#8b8cf822" stroke="#8b8cf8" stroke-width="1"/>
+<text x="365.9" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">scheduled</text>
+<text x="435.59999999999997" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="449.59999999999997" y="1156" width="137.2" height="32" rx="14" fill="#f8717122" stroke="#f87171" stroke-width="1"/>
+<text x="518.1999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">provisioning</text>
+<text x="600.8" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="614.8" y="1156" width="145.8" height="32" rx="14" fill="#f472b622" stroke="#f472b6" stroke-width="1"/>
+<text x="687.6999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">pulling-model</text>
+<text x="774.5999999999999" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="788.5999999999999" y="1156" width="120.0" height="32" rx="14" fill="#fbbf2422" stroke="#fbbf24" stroke-width="1"/>
+<text x="848.5999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">processing</text>
+<text x="922.5999999999999" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="936.5999999999999" y="1156" width="102.8" height="32" rx="14" fill="#fbbf2422" stroke="#fbbf24" stroke-width="1"/>
+<text x="987.9999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">draining</text>
+<text x="1053.3999999999999" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="1067.3999999999999" y="1156" width="102.8" height="32" rx="14" fill="#f8717122" stroke="#f87171" stroke-width="1"/>
+<text x="1118.8" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">deleting</text>
+<text x="1184.1999999999998" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">→</text>
+<rect x="1198.1999999999998" y="1156" width="111.39999999999999" height="32" rx="14" fill="#34d39922" stroke="#34d399" stroke-width="1"/>
+<text x="1253.8999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">completed</text>
+<text x="1323.6" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">|</text>
+<rect x="1337.6" y="1156" width="85.6" height="32" rx="14" fill="#f8717122" stroke="#f87171" stroke-width="1"/>
+<text x="1380.3999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">failed</text>
+<text x="1437.1999999999998" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#6b7785" font-weight="600" text-anchor="middle">|</text>
+<rect x="1451.1999999999998" y="1156" width="111.39999999999999" height="32" rx="14" fill="#9aa6b222" stroke="#9aa6b2" stroke-width="1"/>
+<text x="1506.8999999999999" y="1177.0" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#e6edf3" font-weight="500" text-anchor="middle">cancelled</text>
+<text x="1600.6" y="1178" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="400" text-anchor="start">auto-teardown on every terminal path</text>
+</svg>

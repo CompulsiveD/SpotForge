@@ -1,0 +1,17 @@
+pyproject.toml
+spotforge_worker/__init__.py
+spotforge_worker/__main__.py
+spotforge_worker/config.py
+spotforge_worker/identity.py
+spotforge_worker/imds.py
+spotforge_worker/item_store.py
+spotforge_worker/logging_utils.py
+spotforge_worker/pipelines.py
+spotforge_worker/processor.py
+spotforge_worker/storage.py
+spotforge_worker.egg-info/PKG-INFO
+spotforge_worker.egg-info/SOURCES.txt
+spotforge_worker.egg-info/dependency_links.txt
+spotforge_worker.egg-info/requires.txt
+spotforge_worker.egg-info/top_level.txt
+tests/test_processor.py

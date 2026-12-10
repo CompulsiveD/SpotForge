@@ -1,0 +1,32 @@
+# Node and frontend build outputs
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local configuration and secrets (.azure holds azd envs and the deployment plan with subscription details)
+.azure/
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python workers
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test outputs
+coverage/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
+
+# Editors and OS files
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,247 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2021-09-09/uiFormDefinition.schema.json",
+  "view": {
+    "kind": "Form",
+    "properties": {
+      "title": "SpotForge workshop - Deploy the initial architecture",
+      "steps": [
+        {
+          "name": "basics",
+          "label": "Basics",
+          "elements": [
+            {
+              "name": "resourceScope",
+              "type": "Microsoft.Common.ResourceScope",
+              "location": {
+                "resourceTypes": [
+                  "microsoft.app/managedenvironments"
+                ]
+              }
+            },
+            {
+              "name": "requirements",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": true,
+              "options": {
+                "style": "Info",
+                "text": "You need the Owner role on the selected subscription (the template creates role assignments and a small custom role). Deployment takes about 20-30 minutes because the API, web and worker images are built inside Azure Container Registry. Two resource groups are created: rg-spotforge-<suffix> (control plane) and rg-spotforge-compute-<suffix> (AKS clusters launched during the labs)."
+              }
+            },
+            {
+              "name": "environmentName",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Workshop name",
+              "defaultValue": "spotforge",
+              "toolTip": "Used with the subscription and region to derive the 4-character resource suffix. Use the same name and region to redeploy over an existing lab.",
+              "constraints": {
+                "required": true,
+                "regex": "^[a-z0-9-]{3,20}$",
+                "validationMessage": "Use 3-20 lowercase letters, digits or hyphens."
+              },
+              "visible": true
+            },
+            {
+              "name": "labPin",
+              "type": "Microsoft.Common.PasswordBox",
+              "label": {
+                "password": "Lab PIN",
+                "confirmPassword": "Confirm lab PIN"
+              },
+              "toolTip": "Numeric PIN you will type to sign in to the SpotForge web app. Keep it private.",
+              "constraints": {
+                "required": true,
+                "regex": "^[0-9]{6,12}$",
+                "validationMessage": "Use 6-12 digits."
+              },
+              "options": {
+                "hideConfirmation": false
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "workshop",
+          "label": "Workshop settings",
+          "elements": [
+            {
+              "name": "workshopInfo",
+              "type": "Microsoft.Common.TextBlock",
+              "visible": true,
+              "options": {
+                "text": "Optional settings used by the SpotForge API when it launches Spot GPU/CPU clusters. The defaults work for the workshop."
+              }
+            },
+            {
+              "name": "hfToken",
+              "type": "Microsoft.Common.PasswordBox",
+              "label": {
+                "password": "Hugging Face token (optional)",
+                "confirmPassword": "Confirm Hugging Face token"
+              },
+              "toolTip": "Only needed for gated Hugging Face models. Leave empty otherwise.",
+              "constraints": {
+                "required": false
+              },
+              "options": {
+                "hideConfirmation": true
+              },
+              "visible": true
+            },
+            {
+              "name": "candidateRegions",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Candidate regions (optional)",
+              "placeholder": "eastus2,westus3,swedencentral",
+              "toolTip": "Comma-separated Azure region names the scheduler may use for clusters. Leave empty to use the API's default region list.",
+              "constraints": {
+                "required": false,
+                "regex": "^$|^[a-z0-9]+(,[a-z0-9]+)*$",
+                "validationMessage": "Use comma-separated lowercase region names without spaces, e.g. eastus2,westus3."
+              },
+              "visible": true
+            },
+            {
+              "name": "maxClusterTtlMinutes",
+              "type": "Microsoft.Common.Slider",
+              "label": "Maximum cluster lifetime",
+              "subLabel": "Minutes",
+              "toolTip": "Clusters older than this are deleted automatically by the reaper.",
+              "min": 30,
+              "max": 480,
+              "defaultValue": 120,
+              "showStepMarkers": false,
+              "constraints": {
+                "required": true
+              },
+              "visible": true
+            }
+          ]
+        },
+        {
+          "name": "advanced",
+          "label": "Advanced",
+          "elements": [
+            {
+              "name": "build",
+              "type": "Microsoft.Common.Section",
+              "label": "Image build",
+              "visible": true,
+              "elements": [
+                {
+                  "name": "buildCudaWorker",
+                  "type": "Microsoft.Common.CheckBox",
+                  "label": "Also build the CUDA worker image (adds build time)",
+                  "toolTip": "Builds spotforge-worker:v1-cuda for GPU node pools. Not required for the CPU labs.",
+                  "visible": true
+                },
+                {
+                  "name": "sourceRepoUrl",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Source repository URL",
+                  "defaultValue": "https://github.com/CompulsiveD/SpotForge.git",
+                  "toolTip": "Public Git repository that Azure Container Registry clones to build the images. Change only if you use a fork.",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^https://\\S+$",
+                    "validationMessage": "Enter an https:// Git repository URL."
+                  },
+                  "visible": true
+                },
+                {
+                  "name": "sourceRef",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Source branch, tag or commit",
+                  "defaultValue": "main",
+                  "toolTip": "Git ref of the source repository to build.",
+                  "constraints": {
+                    "required": true,
+                    "regex": "^[A-Za-z0-9._/-]+$",
+                    "validationMessage": "Use letters, digits, '.', '_', '/' or '-'."
+                  },
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "name": "entra",
+              "type": "Microsoft.Common.Section",
+              "label": "Entra sign-in (optional)",
+              "visible": true,
+              "elements": [
+                {
+                  "name": "enableEasyAuth",
+                  "type": "Microsoft.Common.CheckBox",
+                  "label": "Require Microsoft Entra sign-in (EasyAuth) in front of the web app",
+                  "toolTip": "Requires an existing Entra app registration, its client secret, and the attendee's user object ID.",
+                  "visible": true
+                },
+                {
+                  "name": "entraClientId",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Entra application (client) ID",
+                  "toolTip": "Client ID of an existing Entra app registration.",
+                  "constraints": {
+                    "required": "[steps('advanced').entra.enableEasyAuth]",
+                    "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    "validationMessage": "Enter a GUID."
+                  },
+                  "visible": "[steps('advanced').entra.enableEasyAuth]"
+                },
+                {
+                  "name": "entraClientSecret",
+                  "type": "Microsoft.Common.PasswordBox",
+                  "label": {
+                    "password": "Entra client secret",
+                    "confirmPassword": "Confirm Entra client secret"
+                  },
+                  "toolTip": "Client secret of the Entra app registration.",
+                  "constraints": {
+                    "required": "[steps('advanced').entra.enableEasyAuth]"
+                  },
+                  "options": {
+                    "hideConfirmation": true
+                  },
+                  "visible": "[steps('advanced').entra.enableEasyAuth]"
+                },
+                {
+                  "name": "allowedPrincipalId",
+                  "type": "Microsoft.Common.TextBox",
+                  "label": "Allowed user object ID",
+                  "toolTip": "Entra object ID (GUID) of the attendee allowed to sign in - not a UPN or client ID.",
+                  "constraints": {
+                    "required": "[steps('advanced').entra.enableEasyAuth]",
+                    "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                    "validationMessage": "Enter a GUID."
+                  },
+                  "visible": "[steps('advanced').entra.enableEasyAuth]"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "outputs": {
+      "kind": "Subscription",
+      "location": "[steps('basics').resourceScope.location.name]",
+      "subscriptionId": "[steps('basics').resourceScope.subscription.id]",
+      "parameters": {
+        "location": "[steps('basics').resourceScope.location.name]",
+        "environmentName": "[steps('basics').environmentName]",
+        "labPin": "[steps('basics').labPin]",
+        "hfToken": "[coalesce(steps('workshop').hfToken, '')]",
+        "candidateRegions": "[coalesce(steps('workshop').candidateRegions, '')]",
+        "maxClusterTtlMinutes": "[steps('workshop').maxClusterTtlMinutes]",
+        "buildCudaWorker": "[steps('advanced').build.buildCudaWorker]",
+        "sourceRepoUrl": "[steps('advanced').build.sourceRepoUrl]",
+        "sourceRef": "[steps('advanced').build.sourceRef]",
+        "enableEasyAuth": "[steps('advanced').entra.enableEasyAuth]",
+        "authMode": "[if(steps('advanced').entra.enableEasyAuth, 'easyauth', 'pin')]",
+        "entraClientId": "[if(steps('advanced').entra.enableEasyAuth, steps('advanced').entra.entraClientId, '00000000-0000-0000-0000-000000000000')]",
+        "entraClientSecret": "[if(steps('advanced').entra.enableEasyAuth, steps('advanced').entra.entraClientSecret, '')]",
+        "allowedPrincipalId": "[if(steps('advanced').entra.enableEasyAuth, steps('advanced').entra.allowedPrincipalId, '00000000-0000-0000-0000-000000000000')]"
+      }
+    }
+  }
+}

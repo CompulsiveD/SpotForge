@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1150" viewBox="0 0 1800 1150">
+<defs>
+<marker id="h22d3ee" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#22d3ee"/></marker>
+<marker id="h8b8cf8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#8b8cf8"/></marker>
+<marker id="h34d399" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#34d399"/></marker>
+<marker id="hfbbf24" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#fbbf24"/></marker>
+<marker id="h60a5fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#60a5fa"/></marker>
+<marker id="hf472b6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f472b6"/></marker>
+<marker id="hf87171" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#f87171"/></marker>
+<marker id="h9aa6b2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#9aa6b2"/></marker>
+</defs>
+<rect width="1800" height="1150" fill="#0b1016"/>
+<text x="40" y="58" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="32" fill="#e6edf3" font-weight="800" text-anchor="start">SpotForge · production reference architecture</text>
+<text x="40" y="90" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#9aa6b2" font-weight="400" text-anchor="start">Network-hardened target: global edge + WAF, private data plane, controlled egress, Spot clusters peered into the hub.</text>
+<rect x="1290" y="34" width="470" height="40" rx="20" fill="#f8717122" stroke="#f87171"/>
+<text x="1525" y="60" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="middle">REFERENCE ONLY · not deployed by the workshop</text>
+<rect x="40" y="190" width="210" height="100" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="40" y="190" width="5" height="100" rx="2.5" fill="#22d3ee"/>
+<text x="58" y="216" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Users</text>
+<text x="58" y="236" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Browser</text>
+<text x="58" y="254" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Custom domain · HTTPS</text>
+<rect x="40" y="360" width="210" height="150" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="40" y="360" width="5" height="150" rx="2.5" fill="#f472b6"/>
+<text x="58" y="386" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Entra ID</text>
+<text x="58" y="406" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">EasyAuth on Web</text>
+<text x="58" y="424" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Managed identities:</text>
+<text x="58" y="442" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">control · web · aks</text>
+<text x="58" y="460" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">kubelet · worker (WI)</text>
+<rect x="280" y="180" width="250" height="150" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="280" y="180" width="5" height="150" rx="2.5" fill="#22d3ee"/>
+<text x="298" y="206" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Front Door Premium</text>
+<text x="298" y="226" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Global edge · TLS</text>
+<text x="298" y="244" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">WAF: OWASP + rate limit</text>
+<text x="298" y="262" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Private Link origin</text>
+<text x="298" y="280" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">→ internal ACA env</text>
+<rect x="560" y="120" width="1210" height="620" rx="14" fill="none" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="576" y="144" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="start">eastus2 · control-plane region</text>
+<rect x="580" y="190" width="300" height="520" rx="14" fill="none" stroke="#8b8cf8" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="596" y="214" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#8b8cf8" font-weight="700" text-anchor="start">vnet-hub</text>
+<text x="596" y="232" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="11" fill="#6b7785" font-weight="400" text-anchor="start">10.0.0.0/16</text>
+<rect x="600" y="250" width="260" height="130" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="600" y="250" width="5" height="130" rx="2.5" fill="#f87171"/>
+<text x="618" y="276" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Azure Firewall</text>
+<text x="618" y="296" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Egress allow-list (FQDN):</text>
+<text x="618" y="314" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">huggingface.co · *.hf.co</text>
+<text x="618" y="332" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">management.azure.com</text>
+<text x="618" y="350" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">prices.azure.com</text>
+<rect x="600" y="410" width="260" height="160" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="600" y="410" width="5" height="160" rx="2.5" fill="#8b8cf8"/>
+<text x="618" y="436" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Private DNS zones</text>
+<text x="618" y="456" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">privatelink.documents.azure.com</text>
+<text x="618" y="474" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">privatelink.blob.core.windows.net</text>
+<text x="618" y="492" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">privatelink.queue.core.windows.net</text>
+<text x="618" y="510" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">privatelink.azurecr.io</text>
+<text x="618" y="528" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">privatelink.vaultcore.azure.net</text>
+<text x="600" y="600" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">Linked to hub + all spokes</text>
+<text x="600" y="620" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">(incl. ephemeral Spot VNets)</text>
+<rect x="910" y="190" width="840" height="520" rx="14" fill="none" stroke="#60a5fa" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="926" y="214" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#60a5fa" font-weight="700" text-anchor="start">vnet-spotforge (spoke · peered to hub)</text>
+<text x="926" y="232" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="11" fill="#6b7785" font-weight="400" text-anchor="start">10.1.0.0/16 · UDR 0.0.0.0/0 → Azure Firewall</text>
+<rect x="930" y="250" width="390" height="440" rx="14" fill="none" stroke="#22d3ee" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="946" y="274" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#22d3ee" font-weight="700" text-anchor="start">snet-aca</text>
+<text x="946" y="292" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="11" fill="#6b7785" font-weight="400" text-anchor="start">/23 · internal ACA env (workload profiles)</text>
+<rect x="950" y="300" width="350" height="90" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="950" y="300" width="5" height="90" rx="2.5" fill="#22d3ee"/>
+<text x="968" y="326" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Web · Container App</text>
+<text x="968" y="346" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">nginx + Vue · internal ingress</text>
+<text x="968" y="364" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">EasyAuth · web UAMI (AcrPull only)</text>
+<rect x="950" y="420" width="350" height="110" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="950" y="420" width="5" height="110" rx="2.5" fill="#22d3ee"/>
+<text x="968" y="446" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">API · Container App</text>
+<text x="968" y="466" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Arbitrage · scheduler · reaper</text>
+<text x="968" y="484" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">control UAMI · 1 replica</text>
+<text x="968" y="502" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Secrets via Key Vault references</text>
+<text x="950" y="570" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">No public ingress: only Front Door</text>
+<text x="950" y="590" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#6b7785" font-weight="400" text-anchor="start">reaches the env, via Private Link.</text>
+<rect x="1340" y="250" width="390" height="440" rx="14" fill="none" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="1356" y="274" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#34d399" font-weight="700" text-anchor="start">snet-pe → PaaS</text>
+<text x="1356" y="292" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="11" fill="#6b7785" font-weight="400" text-anchor="start">/24 · public network access: Disabled</text>
+<rect x="1360" y="300" width="350" height="66" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1360" y="300" width="5" height="66" rx="2.5" fill="#34d399"/>
+<text x="1378" y="326" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Cosmos DB (NoSQL)</text>
+<text x="1378" y="346" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">pe: Sql · Entra-only, local auth off</text>
+<rect x="1360" y="378" width="350" height="66" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1360" y="378" width="5" height="66" rx="2.5" fill="#fbbf24"/>
+<text x="1378" y="404" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Storage</text>
+<text x="1378" y="424" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">pe: blob + queue · shared key off</text>
+<rect x="1360" y="456" width="350" height="66" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1360" y="456" width="5" height="66" rx="2.5" fill="#f472b6"/>
+<text x="1378" y="482" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Container Registry (Premium)</text>
+<text x="1378" y="502" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">pe: registry · PE requires Premium</text>
+<rect x="1360" y="534" width="350" height="66" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1360" y="534" width="5" height="66" rx="2.5" fill="#8b8cf8"/>
+<text x="1378" y="560" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Key Vault</text>
+<text x="1378" y="580" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">pe: vault · LAB_PIN, AUTH_SECRET, proxy key</text>
+<rect x="1360" y="612" width="350" height="66" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1360" y="612" width="5" height="66" rx="2.5" fill="#60a5fa"/>
+<text x="1378" y="638" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Azure Monitor (AMPLS)</text>
+<text x="1378" y="658" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">pe: Log Analytics ingestion + query</text>
+<rect x="560" y="790" width="1210" height="210" rx="14" fill="none" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="576" y="814" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#fbbf24" font-weight="700" text-anchor="start">Ephemeral Spot regions</text>
+<text x="576" y="832" font-family="Cascadia Code, Consolas, Menlo, monospace" font-size="11" fill="#6b7785" font-weight="400" text-anchor="start">rg-spotforge-compute-&lt;sfx&gt;</text>
+<rect x="590" y="850" width="320" height="130" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="590" y="850" width="5" height="130" rx="2.5" fill="#fbbf24"/>
+<text x="608" y="876" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">AKS Spot · westus3</text>
+<text x="608" y="896" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">vnet-spot-westus3 · CNI overlay</text>
+<text x="608" y="914" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Global VNet peering → hub</text>
+<text x="608" y="932" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">UDR egress → hub firewall</text>
+<text x="608" y="950" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Private API server</text>
+<rect x="940" y="850" width="320" height="130" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="940" y="850" width="5" height="130" rx="2.5" fill="#fbbf24"/>
+<text x="958" y="876" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">AKS Spot · swedencentral</text>
+<text x="958" y="896" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">vnet-spot-swedencentral</text>
+<text x="958" y="914" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Global VNet peering → hub</text>
+<text x="958" y="932" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Workload identity → data</text>
+<text x="958" y="950" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Torn down with the cluster</text>
+<rect x="1290" y="850" width="460" height="130" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="1290" y="850" width="5" height="130" rx="2.5" fill="#9aa6b2"/>
+<text x="1308" y="876" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="15" fill="#e6edf3" font-weight="700" text-anchor="start">Design trade-off</text>
+<text x="1308" y="896" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Cross-region peering adds latency + egress cost.</text>
+<text x="1308" y="914" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Alternative: regional PEs per Spot VNet</text>
+<text x="1308" y="932" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">(more DNS + PE churn per job).</text>
+<text x="1308" y="950" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Non-overlapping CIDRs allocated by the API.</text>
+<rect x="40" y="830" width="210" height="110" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="40" y="830" width="5" height="110" rx="2.5" fill="#fbbf24"/>
+<text x="58" y="856" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Hugging Face Hub</text>
+<text x="58" y="876" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Model weights</text>
+<text x="58" y="894" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Egress via firewall</text>
+<rect x="280" y="830" width="250" height="110" rx="10" fill="#121a24" stroke="#263241" stroke-width="1.2"/>
+<rect x="280" y="830" width="5" height="110" rx="2.5" fill="#8b8cf8"/>
+<text x="298" y="856" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="16" fill="#e6edf3" font-weight="700" text-anchor="start">Azure management APIs</text>
+<text x="298" y="876" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">ARM · Spot Placement Score</text>
+<text x="298" y="894" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#9aa6b2" font-weight="400" text-anchor="start">Quota · Retail Prices</text>
+<path d="M 250 240 L 276 240" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#h22d3ee)"/>
+<rect x="238.75" y="211" width="48.5" height="20" rx="10" fill="#0b1016"/>
+<text x="263" y="225" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="600" text-anchor="middle">HTTPS</text>
+<path d="M 405 180 L 405 168 L 1270 168 L 1270 296" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#h22d3ee)"/>
+<rect x="927.45" y="159" width="145.1" height="20" rx="10" fill="#0b1016"/>
+<text x="1000" y="173" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="600" text-anchor="middle">Private Link origin</text>
+<path d="M 1125 390 L 1125 416" fill="none" stroke="#22d3ee" stroke-width="2.2" marker-end="url(#h22d3ee)"/>
+<text x="1135" y="408" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#22d3ee" font-weight="600" text-anchor="start">/api</text>
+<path d="M 1300 475 L 1356 475" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#h34d399)"/>
+<rect x="1283.05" y="451" width="89.9" height="20" rx="10" fill="#0b1016"/>
+<text x="1328" y="465" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#34d399" font-weight="600" text-anchor="middle">private IPs</text>
+<path d="M 950 500 L 895 500 L 895 315 L 864 315" fill="none" stroke="#f87171" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#hf87171)"/>
+<rect x="867.3" y="426" width="55.400000000000006" height="20" rx="10" fill="#0b1016"/>
+<text x="895" y="440" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f87171" font-weight="600" text-anchor="middle">egress</text>
+<path d="M 600 330 L 570 330 L 570 770 L 405 770 L 405 826" fill="none" stroke="#f87171" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#hf87171)"/>
+<rect x="397.45" y="751" width="145.1" height="20" rx="10" fill="#0b1016"/>
+<text x="470" y="765" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f87171" font-weight="600" text-anchor="middle">allow-listed egress</text>
+<path d="M 570 770 L 145 770 L 145 826" fill="none" stroke="#f87171" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#hf87171)"/>
+<path d="M 1230 530 L 1230 786" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#hfbbf24)"/>
+<rect x="1154.0" y="746" width="152.0" height="20" rx="10" fill="#0b1016"/>
+<text x="1230" y="760" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#fbbf24" font-weight="600" text-anchor="middle">ARM: create / delete</text>
+<path d="M 855 846 L 855 714" fill="none" stroke="#8b8cf8" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#h8b8cf8)"/>
+<rect x="799.7" y="751" width="110.60000000000001" height="20" rx="10" fill="#0b1016"/>
+<text x="855" y="765" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#8b8cf8" font-weight="600" text-anchor="middle">global peering</text>
+<path d="M 1530 846 L 1530 694" fill="none" stroke="#34d399" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#h34d399)"/>
+<rect x="1440.2" y="751" width="179.60000000000002" height="20" rx="10" fill="#0b1016"/>
+<text x="1530" y="765" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#34d399" font-weight="600" text-anchor="middle">data plane via hub → PEs</text>
+<path d="M 145 360 L 145 294" fill="none" stroke="#f472b6" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#hf472b6)"/>
+<rect x="143.85" y="316" width="62.300000000000004" height="20" rx="10" fill="#0b1016"/>
+<text x="175" y="330" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="12" fill="#f472b6" font-weight="600" text-anchor="middle">sign-in</text>
+<text x="40" y="1050" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#9aa6b2" font-weight="700" text-anchor="start">WHY THE WORKSHOP DOESN&#x27;T DEPLOY THIS</text>
+<text x="40" y="1074" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" font-weight="400" text-anchor="start">• Adds fixed monthly cost (Front Door Premium, Azure Firewall, ACR Premium, private endpoints) that runs even when no Spot job is active.</text>
+<text x="40" y="1094" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" font-weight="400" text-anchor="start">• Much longer deploy and teardown; Spot clusters land in arbitrary regions, so every job would also need a peered VNet + DNS links.</text>
+<text x="40" y="1114" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="13" fill="#6b7785" font-weight="400" text-anchor="start">• The workshop uses Entra-only data planes (no keys) on public endpoints, which keeps azd up to one command.</text>
+</svg>

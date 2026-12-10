@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spotforge-worker"
+version = "0.1.0"
+description = "SpotForge batch worker"
+requires-python = ">=3.11"
+dependencies = [
+  "azure-identity",
+  "azure-storage-queue",
+  "azure-storage-blob",
+  "azure-cosmos",
+  "huggingface_hub",
+  "transformers",
+  "diffusers",
+  "accelerate",
+  "safetensors",
+  "torch",
+  "soundfile",
+  "numpy",
+  "pillow",
+  "pyarrow",
+  "requests",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["spotforge_worker*"]

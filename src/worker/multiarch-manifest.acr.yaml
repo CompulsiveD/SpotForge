@@ -1,0 +1,13 @@
+# ACR Tasks definition that stitches the two single-architecture worker images
+# into one multi-arch manifest list. `az acr build` can only build one platform
+# per run, so build <tag>-amd64 and <tag>-arm64 first, then run:
+#   az acr run --registry <acr> --file multiarch-manifest.acr.yaml --set tag=v1 src/worker
+version: v1.1.0
+steps:
+  - cmd: >
+      docker manifest create
+      {{.Run.Registry}}/spotforge-worker:{{.Values.tag}}
+      {{.Run.Registry}}/spotforge-worker:{{.Values.tag}}-amd64
+      {{.Run.Registry}}/spotforge-worker:{{.Values.tag}}-arm64
+  - cmd: docker manifest push --purge {{.Run.Registry}}/spotforge-worker:{{.Values.tag}}
+  - cmd: docker manifest inspect {{.Run.Registry}}/spotforge-worker:{{.Values.tag}}

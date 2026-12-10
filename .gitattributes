@@ -1,0 +1,14 @@
+* text=auto
+
+# Files executed or parsed inside Linux containers must keep LF endings.
+*.sh text eol=lf
+*.envsh text eol=lf
+*.template text eol=lf
+Dockerfile* text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+
+*.ps1 text eol=crlf
+infra/hooks/*.sh text eol=lf
+src/web/nginx/* text eol=lf
