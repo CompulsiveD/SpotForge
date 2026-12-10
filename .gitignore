@@ -30,3 +30,6 @@ test-results/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Python build metadata
+*.egg-info/
