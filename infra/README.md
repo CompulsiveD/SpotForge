@@ -126,12 +126,21 @@ creates the same two resource groups, identities, data, registry and apps as
 - **Image build** (`modules/build-images.bicep`, only when
   `deployImagesFromSource=true`, the template default): a deployment script
   (`Microsoft.Resources/deploymentScripts`, AzureCLI `2.92.0`) runs
-  `scripts/build-images.sh`. It builds `spotforge-api:<imageTag>` and
-  `spotforge-web:<imageTag>` and the worker exactly as `postprovision` does
-  (`v1-amd64` + `v1-arm64` → multi-arch `v1`, optional `v1-cuda`) in ACR, from the
-  Git context `<sourceRepoUrl>#<sourceRef>:src/<service>`, in parallel. With a Git
-  context the subfolder is the build context, so `-f Dockerfile.cuda` and the
-  manifest task's `--file` are context-relative. The apps then start directly on
+  `scripts/build-images.sh`. It queues ACR builds of `spotforge-api:<imageTag>`,
+  `spotforge-web:<imageTag>` and `spotforge-worker:v1-amd64` (optional `v1-cuda`)
+  from the Git context `<sourceRepoUrl>#<sourceRef>:src/<service>`, in parallel, and
+  **polls** each run (`az acr build --no-wait` + `az acr task show-run`) rather than
+  streaming logs — a long log stream can drop with `AuthenticationFailed` while the
+  run continues. Runs that end in `Timeout`/`Error` are retried once. It then
+  imports `v1-amd64` as `spotforge-worker:v1` and queues
+  `src/worker/arm64-multiarch.acr.yaml` **in the background** (`--platform
+  linux/arm64`, 3 h timeout): ACR arm64 agents can queue for a long time, so the
+  deployment doesn't wait for it. When that run succeeds, `v1` becomes an amd64 +
+  arm64 manifest list; until then arm64 jobs can't run. The run ID is the
+  `SPOTFORGE_ARM64_BUILD_RUN_ID` output. ACR Tasks uses the classic Docker builder,
+  so Dockerfiles must not use BuildKit-only syntax (`COPY --chmod`, `RUN --mount`).
+  With a Git context the subfolder is the build context, so `-f Dockerfile.cuda`
+  and the task's `--file` are context-relative. The apps then start directly on
   those images with real HTTP probes (no bootstrap image).
 - **Deploy identity** `spotforge-deploy-<suffix>` (control group, portal path only):
   **Contributor on the ACR only** (for `az acr build/run`) and the subscription

@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - 'infra/**'
+      - 'src/**/Dockerfile*'
+      - 'src/worker/*.acr.yaml'
       - '.github/workflows/validate-template.yml'
   pull_request:
     paths:
       - 'infra/**'
+      - 'src/**/Dockerfile*'
+      - 'src/worker/*.acr.yaml'
       - '.github/workflows/validate-template.yml'
   workflow_dispatch:
 
@@ -46,5 +50,12 @@ jobs:
           bash -n infra/scripts/build-images.sh
           if grep -q "$(printf '\r')" infra/scripts/build-images.sh; then
             echo 'infra/scripts/build-images.sh must use LF line endings.' >&2
+            exit 1
+          fi
+
+      - name: Dockerfiles must build with the classic builder (ACR Tasks)
+        run: |
+          if grep -nE '^\s*(COPY|ADD)\s+.*--(chmod|link)|^\s*RUN\s+--(mount|network|security)|<<[A-Z-]' src/*/Dockerfile*; then
+            echo 'BuildKit-only Dockerfile syntax found; ACR Tasks uses the classic builder.' >&2
             exit 1
           fi

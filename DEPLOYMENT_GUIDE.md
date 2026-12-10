@@ -52,7 +52,7 @@ Not on the form: `authSecret` and `proxySharedSecret` (generated fresh on every 
 With `deployImagesFromSource=true` the template creates, in `rg-spotforge-<sfx>`:
 
 - Identity `spotforge-deploy-<sfx>` with **Contributor on the ACR** and a subscription-scope custom role **SpotForge Provider Registrar (&lt;subscription-id&gt;)** (only `register/action` for ContainerService, Compute, Insights, OperationsManagement, ContainerInstance, Network, plus provider read).
-- A `Microsoft.Resources/deploymentScripts` (Azure CLI) that registers those providers and builds in ACR from `<sourceRepoUrl>#<sourceRef>`: `spotforge-api:<imageTag>`, `spotforge-web:<imageTag>`, `spotforge-worker:v1` (amd64 + arm64 manifest) and optionally `spotforge-worker:v1-cuda`. The apps deploy with those images once it finishes. The script resource is retained on failure (logs) and removed automatically ~2 hours after it runs.
+- A `Microsoft.Resources/deploymentScripts` (Azure CLI) that registers those providers and builds in ACR from `<sourceRepoUrl>#<sourceRef>`: `spotforge-api:<imageTag>`, `spotforge-web:<imageTag>`, `spotforge-worker:v1` (amd64; the **arm64** image is built in the background afterwards and merged into `v1` when done — see `SPOTFORGE_ARM64_BUILD_RUN_ID`) and optionally `spotforge-worker:v1-cuda`. The apps deploy with those images once it finishes. The script resource is retained on failure (logs) and removed automatically ~2 hours after it runs.
 
 ### Outputs
 

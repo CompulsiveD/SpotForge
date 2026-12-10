@@ -73,7 +73,7 @@ Click **Review + create**, wait for *Validation passed*, then **Create**.
 | Phase | What it does | Typical time |
 | --- | --- | --- |
 | Infrastructure | Both resource groups, identities, role assignments, ACR, Cosmos, Storage, Log Analytics, Container Apps environment | 5–8 min |
-| Deployment script | Registers resource providers, then builds `spotforge-api`, `spotforge-web` and the worker (`spotforge-worker:v1`, amd64 + arm64 manifest; optional CUDA) **in ACR from GitHub** | **15–25 min** |
+| Deployment script | Registers resource providers, then builds `spotforge-api`, `spotforge-web` and the amd64 worker (`spotforge-worker:v1`; optional CUDA) **in ACR from GitHub**. The **arm64** worker keeps building in the background after the deployment finishes (often 30–90 min) | **10–20 min** |
 | Apps | Rolls out the web and API Container Apps with the freshly built images | 2–4 min |
 
 ✅ **You should see** *Your deployment is complete* with a green check.
@@ -226,13 +226,15 @@ az resource list -g "$RG" -o table
 az aks list -g "$CRG" -o table
 ```
 
-Worker image present (both architectures were merged under `v1`):
+Worker image present:
 
 ```bash
 az acr repository show-tags -n "$ACR" --repository spotforge-worker -o tsv
+# Button path: the arm64 worker builds in the background — check its run (ID in the SPOTFORGE_ARM64_BUILD_RUN_ID output)
+az acr task list-runs -r "$ACR" --top 5 -o table
 ```
 
-✅ Tags include `v1` (plus `v1-amd64`, `v1-arm64`).
+✅ Tags include `v1` and `v1-amd64`. `v1-arm64` appears once the arm64 build finishes (azd: right away). Until then, pick **Intel** or **AMD** SKUs — arm64 (Dpsv5/Dpsv6) jobs need it.
 
 ## Spot quota
 
@@ -264,6 +266,7 @@ az vm list-usage -l eastus2 --query "[?name.value=='lowPriorityCores'].{used:cur
 | --- | --- |
 | Deployment script failed (button) | Open `rg-spotforge-<sfx>` → the **Deployment Script** resource → **Logs** (it's kept on failure). Usually a transient ACR build or RBAC-propagation error: click the **Deploy to Azure** button again with the same subscription, region and workshop name. |
 | `MissingSubscriptionRegistration` for `Microsoft.ContainerInstance` (brand-new subscriptions, button) | Deployment scripts run on Azure Container Instances. In Cloud Shell: `az provider register -n Microsoft.ContainerInstance --wait`, then redeploy. |
+| arm64 jobs fail with `exec format error`, or `v1-arm64` never appears (button) | The background arm64 build hasn't finished or failed: `az acr task list-runs -r "$ACR" --top 5 -o table`. Re-queue it in Cloud Shell: `az acr run -r "$ACR" --platform linux/arm64 --timeout 10800 --no-wait --file arm64-multiarch.acr.yaml --set tag=v1 "https://github.com/CompulsiveD/SpotForge.git#main:src/worker"`. Meanwhile use Intel/AMD SKUs. |
 | `AuthorizationFailed` creating role assignments | You need **Owner**, or Contributor + User Access Administrator, on the subscription. |
 | Your region isn't offered / region or capacity error | The form only lists regions with Container Apps; pick another (e.g. `eastus2`, `westus3`, `swedencentral`). azd: `azd down --purge --force`, `azd env set AZURE_LOCATION <region>`, `azd up`. |
 | `MissingSubscriptionRegistration` for another provider (azd) | The `preprovision` hook registers providers; registration can lag. Wait and rerun `azd up`. Manual: `az provider register -n Microsoft.ContainerService` (also `Microsoft.App`, `Microsoft.DocumentDB`, `Microsoft.ContainerRegistry`, `Microsoft.Compute`, `Microsoft.OperationalInsights`). |
