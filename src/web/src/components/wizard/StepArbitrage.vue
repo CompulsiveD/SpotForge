@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useWizard } from '../../composables/useWizard'
+import ActivityLog from '../ActivityLog.vue'
 import { computeHighlights, optionKey, sortOptions, type SortDir, type SortKey } from '../../utils/arbitrage'
 import {
   formatCurrency,
@@ -74,9 +75,9 @@ onMounted(() => {
       </ul>
     </div>
 
-    <div v-if="w.arbitrageLoading.value && !w.arbitrage.value" class="empty"><span class="spinner" /> Querying quota, placement scores and prices…</div>
+    <ActivityLog :activity="w.arbitrageActivity" title="Region discovery · running log" />
 
-    <div v-else-if="w.arbitrage.value" class="card tcard">
+    <div v-if="w.arbitrage.value" class="card tcard">
       <div v-if="!rows.length" class="empty">No candidate regions were returned.</div>
       <div v-else class="table-wrap">
         <table class="data">

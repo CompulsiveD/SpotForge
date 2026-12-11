@@ -73,6 +73,30 @@ export interface ArbitrageResult {
   warnings: string[]
 }
 
+export interface ActivityStep {
+  id: string
+  parentId?: string
+  label: string
+  status: 'running' | 'completed' | 'warning' | 'failed'
+  detail?: string
+  timestamp: string
+}
+
+export type ArbitrageStreamEvent =
+  | { type: 'progress'; step: ActivityStep }
+  | { type: 'heartbeat' }
+  | { type: 'result'; result: ArbitrageResult }
+  | { type: 'error'; message: string }
+
+export interface PortalResources {
+  controlResourceGroup?: string
+  computeResourceGroup?: string
+  storageAccount?: string
+  cosmosAccount?: string
+  containerRegistry?: string
+  logs?: string
+}
+
 export interface JobSelection extends RegionOption {
   selectedAt: string
 }
@@ -189,6 +213,7 @@ export interface AppConfig {
   architectures: Record<Architecture, string[]>
   taskTypes: Record<TaskType, TaskTypeConfig>
   features: { arbitrage: boolean; aks: boolean; nap: boolean; hfToken: boolean }
+  portalResources?: PortalResources
 }
 
 export interface MetricsNode {

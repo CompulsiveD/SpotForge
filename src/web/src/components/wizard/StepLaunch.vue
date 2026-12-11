@@ -4,6 +4,7 @@ import { useWizard } from '../../composables/useWizard'
 import { useSession } from '../../composables/useSession'
 import { modelIdError } from '../../utils/models'
 import { archLabel, formatCurrency, formatMinutes, taskLabel } from '../../utils/format'
+import ActivityLog from '../ActivityLog.vue'
 
 const emit = defineEmits<{ back: []; launched: [id: string] }>()
 const w = useWizard()
@@ -102,6 +103,7 @@ async function go() {
       gets its compute identities and resource group. You can still explore the arbitrage table.
     </p>
     <p v-if="w.launchError.value" class="banner error">{{ w.launchError.value }}</p>
+    <ActivityLog :activity="w.launchActivity" title="Launch request" />
 
     <div class="nav">
       <button class="btn" :disabled="w.launching.value" @click="emit('back')">Back</button>

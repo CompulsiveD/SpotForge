@@ -20,6 +20,11 @@ import {
 import StatusPill from './StatusPill.vue'
 import Sparkline from './Sparkline.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+import JobActivity from './JobActivity.vue'
+import AzureResources from './AzureResources.vue'
+import ActivityLog from './ActivityLog.vue'
+import type { ActivityState } from '../composables/useActivity'
+import { STATUS_LABELS } from '../utils/format'
 
 const props = defineProps<{ jobId: string }>()
 const { go } = useRouter()
@@ -27,6 +32,8 @@ const { go } = useRouter()
 const metrics = ref<JobMetrics | null>(null)
 const events = ref<JobEvent[]>([])
 const error = ref('')
+const eventsError = ref('')
+const metricsUpdatedAt = ref<number | null>(null)
 const confirmCancel = ref(false)
 const cancelling = ref(false)
 const now = ref(Date.now())
@@ -48,6 +55,7 @@ function isPermanent(e: unknown): boolean {
 async function loadMetrics(): Promise<boolean> {
   try {
     metrics.value = await api.getMetrics(props.jobId, ctrl.signal)
+    metricsUpdatedAt.value = Date.now()
     error.value = ''
     return !isTerminal(metrics.value.job.status)
   } catch (e) {
@@ -66,8 +74,11 @@ async function loadEvents(): Promise<boolean> {
   const wasTerminal = terminal.value
   try {
     events.value = await api.getEvents(props.jobId, ctrl.signal)
+    eventsError.value = ''
   } catch (e) {
-    if (ctrl.signal.aborted || isPermanent(e)) return false
+    if (ctrl.signal.aborted) return false
+    eventsError.value = e instanceof Error ? e.message : String(e)
+    if (isPermanent(e)) return false
   }
   return !wasTerminal && !permanentFailure
 }
@@ -111,6 +122,47 @@ const spCost = computed(() => series.value.map((p) => p.spotCost))
 
 const canCancel = computed(() => !!job.value && !terminal.value && job.value.status !== 'deleting' && !job.value.cancelRequested)
 const sched = computed(() => job.value?.compute.schedule)
+const lifecycleActivity = computed<ActivityState>(() => {
+  const steps: ActivityState['steps'] = []
+  let parentId: string | undefined
+  for (const event of events.value) {
+    const detailEvent = ['info', 'error', 'eviction'].includes(event.phase)
+    if (!detailEvent) parentId = event.id
+    steps.push({
+      id: event.id, parentId: detailEvent ? parentId : undefined,
+      label: detailEvent ? event.phase === 'eviction' ? 'Spot eviction' : event.phase === 'error' ? 'Error' : 'Update'
+        : event.phase === 'quota-checked' ? 'Quota checked' : STATUS_LABELS[event.phase as keyof typeof STATUS_LABELS],
+      detail: event.message, timestamp: event.timestamp,
+      status: event.phase === 'error' || event.phase === 'failed' ? 'failed' : event.phase === 'eviction' ? 'warning' : 'completed',
+    })
+  }
+  const current = [...steps].reverse().find(step => !step.parentId)
+  if (current && !terminal.value && current.status === 'completed'
+    && events.value.find(event => event.id === current.id)?.phase === job.value?.status) current.status = 'running'
+  if (current && job.value && metrics.value) {
+    const timestamp = new Date(metricsUpdatedAt.value ?? Date.now()).toISOString()
+    steps.push({
+      id: 'observed-capacity', parentId: current.id, label: 'Latest observed compute capacity',
+      status: 'completed', timestamp,
+      detail: `${job.value.activeNodes} Spot nodes; ${job.value.activePods} worker pods. ${metrics.value.nodes.filter(node => node.ready).length} of ${metrics.value.nodes.length} reported nodes ready. Cluster state: ${job.value.cluster?.status ?? 'not recorded'}.`,
+    }, {
+      id: 'observed-work', parentId: current.id, label: 'Latest observed work item state',
+      status: job.value.counts.failed ? 'warning' : 'completed', timestamp,
+      detail: `${job.value.counts.pending} pending; ${job.value.counts.inFlight} in flight; ${job.value.counts.completed} completed; ${job.value.counts.failed} failed; ${job.value.counts.retried} retried. Queue: ${metrics.value.queue.visible} visible, ${metrics.value.queue.poison} poison.`,
+    })
+    if (job.value.status === 'pulling-model') steps.push({
+      id: 'model-observation', parentId: current.id, label: 'Model startup visibility',
+      status: 'completed', timestamp,
+      detail: `Configured model: ${job.value.modelId}. Worker startup is observed through job status and item records; per-file model download progress is not reported.`,
+    })
+  }
+  return {
+    status: !job.value ? 'idle' : terminal.value ? job.value.status === 'failed' ? 'failed' : 'completed' : 'running',
+    startedAt: job.value ? Date.parse(job.value.launchedAt ?? job.value.createdAt) : null,
+    finishedAt: job.value?.completedAt ? Date.parse(job.value.completedAt) : null,
+    steps,
+  }
+})
 
 async function doCancel() {
   confirmCancel.value = false
@@ -146,6 +198,7 @@ function toneFor(phase: string): string {
           </p>
         </div>
         <div class="actions">
+          <AzureResources v-if="job" :job="job" />
           <StatusPill v-if="job" :status="job.status" />
           <button class="btn small" @click="go({ view: 'gallery', query: { jobId: jobId } })">Outputs</button>
           <button v-if="canCancel" class="btn small danger" :disabled="cancelling" @click="confirmCancel = true">Cancel run</button>
@@ -154,11 +207,20 @@ function toneFor(phase: string): string {
       </header>
 
       <p v-if="error" class="banner error">{{ error }}</p>
+      <p v-if="eventsError" class="banner error">Lifecycle events could not be refreshed: {{ eventsError }}</p>
       <p v-if="job?.error" class="banner error">{{ job.error }}</p>
 
       <div v-if="!job && !error" class="empty"><span class="spinner" /> Connecting…</div>
 
       <template v-if="job">
+        <JobActivity
+          v-if="metrics"
+          :metrics="metrics"
+          :events="events"
+          :now="now"
+          :updated-at="metricsUpdatedAt"
+          :refresh-error="!!error"
+        />
         <section class="panel">
           <div class="tl-head">
             <h2>Lifecycle</h2>
@@ -183,13 +245,14 @@ function toneFor(phase: string): string {
           <div class="stat"><span class="k">Failed</span><strong :class="{ bad: (counts?.failed ?? 0) > 0 }">{{ counts?.failed }}</strong></div>
           <div class="stat"><span class="k">Retried</span><strong :class="{ warn: (counts?.retried ?? 0) > 0 }">{{ counts?.retried }}</strong></div>
         </section>
+        <ActivityLog :activity="lifecycleActivity" title="Lifecycle · expandable activity log" />
 
         <section class="panel">
           <div class="prog-head">
             <span>{{ done }} / {{ counts?.total }} items settled</span>
             <span class="mono">{{ progressPct.toFixed(0) }}%</span>
           </div>
-          <div class="bar" role="progressbar" :aria-valuenow="progressPct" aria-valuemin="0" aria-valuemax="100">
+          <div class="bar" role="progressbar" aria-label="Batch items settled" :aria-valuenow="progressPct" aria-valuemin="0" aria-valuemax="100">
             <span class="fill" :style="{ width: progressPct + '%' }" />
           </div>
           <p class="hint">
@@ -317,6 +380,8 @@ function toneFor(phase: string): string {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 .panel {
   background: var(--color-surface);
@@ -478,7 +543,7 @@ function toneFor(phase: string): string {
 }
 .cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
 }
 .events {
@@ -518,7 +583,7 @@ function toneFor(phase: string): string {
     grid-template-columns: repeat(2, 1fr);
   }
   .cols {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 600px) {
@@ -532,5 +597,9 @@ function toneFor(phase: string): string {
   .timeline li::before {
     display: none;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .active .node { animation: none; }
+  .fill { transition: none; }
 }
 </style>

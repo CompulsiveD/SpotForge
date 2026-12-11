@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useSession } from '../composables/useSession'
+import ElapsedTime from './ElapsedTime.vue'
 
 const { auth, unlock, bootError } = useSession()
 const pin = ref('')
 const busy = ref(false)
 const error = ref('')
+const startedAt = ref<number | null>(null)
 
 function reload() {
   window.location.reload()
@@ -14,6 +16,7 @@ function reload() {
 async function submit() {
   if (!pin.value || busy.value) return
   busy.value = true
+  startedAt.value = Date.now()
   error.value = ''
   try {
     await unlock(pin.value.trim())
@@ -50,6 +53,8 @@ async function submit() {
         autofocus
       />
       <p v-if="error || bootError" class="err">{{ error || bootError }}</p>
+      <p v-if="busy" class="hint" role="status">Checking your session and loading workshop configuration…</p>
+      <ElapsedTime v-if="busy" :start="startedAt" running label="Signing in" />
       <button class="btn primary" type="submit" :disabled="busy || !pin">
         <span v-if="busy" class="spinner" /> Unlock
       </button>

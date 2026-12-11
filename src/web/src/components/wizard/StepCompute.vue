@@ -157,6 +157,10 @@ const priorityLabel = computed(() =>
     </div>
 
     <p v-if="w.computeError.value" class="banner error">{{ w.computeError.value }}</p>
+    <details class="card strategy-feedback">
+      <summary>What happens next: check {{ config?.regions.length ?? 0 }} regions for {{ ARCH_LABELS[f.architecture] }}</summary>
+      <p class="muted small">{{ priorityLabel }} ranking · {{ w.computeConfig.value.nodeCount ?? 2 }} Spot nodes per option. The next step checks quota, SKU restrictions, placement scores and prices before recommending eligible regions. No cluster is created by a region search.</p>
+    </details>
 
     <div class="nav">
       <button class="btn" @click="emit('back')">Back</button>
@@ -171,6 +175,8 @@ const priorityLabel = computed(() =>
   flex-direction: column;
   gap: var(--space-lg);
 }
+.strategy-feedback summary { cursor: pointer; font-size: var(--text-sm); font-weight: 500; }
+.strategy-feedback p { margin-top: 10px; }
 .head {
   display: flex;
   justify-content: space-between;

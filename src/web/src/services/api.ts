@@ -1,5 +1,6 @@
 import type {
   AppConfig,
+  ActivityStep,
   ArbitrageRequest,
   ArbitrageResult,
   AuthStatus,
@@ -13,6 +14,7 @@ import type {
   LaunchRequest,
   UnlockResponse,
 } from '../types'
+import { readArbitrageStream } from './progress'
 
 const BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/+$/, '')
 const TOKEN_KEY = 'spotforge.token'
@@ -100,6 +102,10 @@ export const api = {
   },
   arbitrage: (req: ArbitrageRequest, signal?: AbortSignal) =>
     json<ArbitrageResult>('/arbitrage', { method: 'POST', body: JSON.stringify(req), signal }),
+  arbitrageWithProgress: async (req: ArbitrageRequest, onProgress: (step: ActivityStep) => void, signal?: AbortSignal) =>
+    readArbitrageStream(await rawFetch('/arbitrage', {
+      method: 'POST', body: JSON.stringify(req), headers: { Accept: 'application/x-ndjson' }, signal,
+    }), onProgress),
   launchJob: (id: string, req: LaunchRequest) =>
     json<BatchJob>(`/jobs/${id}/launch`, { method: 'POST', body: JSON.stringify(req) }),
   cancelJob: (id: string) => json<BatchJob>(`/jobs/${id}/cancel`, { method: 'POST' }),
@@ -134,7 +140,7 @@ export const api = {
     return res.blob()
   },
 
-  listBenchmarks: () => json<BenchmarkRow[]>('/benchmarks'),
+  listBenchmarks: (signal?: AbortSignal) => json<BenchmarkRow[]>('/benchmarks', { signal }),
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

@@ -53,6 +53,27 @@ export interface ArbitrageResult {
   options: RegionOption[];
   warnings: string[];
 }
+export interface ActivityStep {
+  id: string;
+  parentId?: string;
+  label: string;
+  status: "running" | "completed" | "warning" | "failed";
+  detail?: string;
+  timestamp: string;
+}
+export type ArbitrageStreamEvent =
+  | { type: "progress"; step: ActivityStep }
+  | { type: "heartbeat" }
+  | { type: "result"; result: ArbitrageResult }
+  | { type: "error"; message: string };
+export interface PortalResources {
+  controlResourceGroup?: string;
+  computeResourceGroup?: string;
+  storageAccount?: string;
+  cosmosAccount?: string;
+  containerRegistry?: string;
+  logs?: string;
+}
 export interface JobSelection extends RegionOption { selectedAt: string }
 export interface JobCounts { total: number; pending: number; inFlight: number; completed: number; failed: number; retried: number }
 export interface JobCosts { spotCost: number; systemPoolCost: number; paygEquivalentCost: number; savingsPct: number; nodeHours: number }

@@ -5,9 +5,11 @@ import { Readable } from "node:stream";
 import type { Response } from "express";
 import archiver from "archiver";
 import type { Config } from "../config";
+import type { ArbitrageStreamEvent } from "../models";
 import { authHandlers } from "../middleware/auth";
 import { architectures, taskTypes } from "../services/catalog";
 import { HttpError } from "../services/errors";
+import { portalResources } from "../services/resources";
 import type { Jobs } from "../services/jobs";
 import { terminal } from "../services/state";
 import * as store from "../services/store";
@@ -67,7 +69,7 @@ export function api(config: Config, jobs: Jobs) {
   router.post("/auth/unlock", auth.unlock);
   router.use(auth.requireAuth);
   router.get("/config", (_req, res) => {
-    res.json({ regions: config.regions, architectures, taskTypes, features: config.features });
+    res.json({ regions: config.regions, architectures, taskTypes, features: config.features, portalResources: portalResources(config) });
   });
   router.post("/jobs", async (req, res): Promise<void> => {
     const body = validate.object(req.body);
@@ -86,8 +88,29 @@ export function api(config: Config, jobs: Jobs) {
   });
   router.post("/arbitrage", async (req, res): Promise<void> => {
     const body = validate.object(req.body);
-    const { result } = await jobs.arbitrary.evaluate(validate.task(body.taskType), validate.itemCount(body.itemCount), validate.computeConfig(body.compute));
-    res.json(result);
+    const task = validate.task(body.taskType), count = validate.itemCount(body.itemCount), compute = validate.computeConfig(body.compute);
+    if (!req.get("Accept")?.split(",").some(value => value.trim().split(";")[0] === "application/x-ndjson")) {
+      const { result } = await jobs.arbitrary.evaluate(task, count, compute);
+      res.json(result);
+      return;
+    }
+    res.set({ "Content-Type": "application/x-ndjson", "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
+    res.flushHeaders();
+    const send = (event: ArbitrageStreamEvent) => {
+      if (!res.destroyed && !res.writableEnded) res.write(`${JSON.stringify(event)}\n`);
+    };
+    const heartbeat = setInterval(() => send({ type: "heartbeat" }), 10_000);
+    res.once("close", () => clearInterval(heartbeat));
+    try {
+      const { result } = await jobs.arbitrary.evaluate(task, count, compute, false, undefined, step => send({ type: "progress", step }));
+      send({ type: "result", result });
+    } catch (error) {
+      console.error("SpotForge discovery failed:", error instanceof Error ? error.name : "unknown");
+      send({ type: "error", message: error instanceof HttpError ? error.message : "Region discovery failed. Retry or inspect the API logs in Azure." });
+    } finally {
+      clearInterval(heartbeat);
+      if (!res.destroyed) res.end();
+    }
   });
   router.post("/jobs/:id/launch", async (req, res): Promise<void> => {
     if (!config.features.aks) throw new HttpError(503, "AKS is not configured");

@@ -1,14 +1,22 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { api } from '../services/api'
 import type { BenchmarkRow } from '../types'
 import { archLabel, formatCurrency, formatDateTime, formatMinutes, formatNumber, formatPercent, taskLabel } from '../utils/format'
 import BarChart from './BarChart.vue'
 import type { Bar } from '../types'
+import { useActivity } from '../composables/useActivity'
+import { useRouter } from '../composables/useRouter'
+import ActivityLog from './ActivityLog.vue'
 
 const rows = ref<BenchmarkRow[]>([])
 const loaded = ref(false)
 const error = ref('')
+const loading = ref(false)
+const activity = useActivity()
+const { go } = useRouter()
+const ctrl = new AbortController()
+onBeforeUnmount(() => ctrl.abort())
 const archFilter = ref('')
 const regionFilter = ref('')
 const taskFilter = ref('')
@@ -21,15 +29,27 @@ const ARCH_COLORS: Record<string, string> = {
   gpu: '#8a63c9',
 }
 
-onMounted(async () => {
+async function load() {
+  if (loading.value) return
+  loading.value = true
+  activity.begin()
+  activity.step('load', 'Read completed run benchmarks', 'running', 'Fetching recorded cost, runtime and output counts; no Azure compute is created.')
   try {
-    rows.value = await api.listBenchmarks()
+    rows.value = await api.listBenchmarks(ctrl.signal)
+    error.value = ''
+    activity.step('load', 'Read completed run benchmarks', 'completed', `${rows.value.length} finished runs returned.`)
+    activity.step('compare', 'Prepare comparable metrics', 'completed', `${rows.value.filter(row => row.items > 0).length} runs have outputs for per-output comparisons. Runs with zero outputs are excluded from charts, not from the table.`)
+    activity.finish()
   } catch (e) {
+    if (ctrl.signal.aborted) return
     error.value = e instanceof Error ? e.message : String(e)
+    activity.fail(e)
   } finally {
     loaded.value = true
+    loading.value = false
   }
-})
+}
+onMounted(load)
 
 const regions = computed(() => [...new Set(rows.value.map((r) => r.region))].sort())
 const tasks = computed(() => [...new Set(rows.value.map((r) => r.taskType))].sort())
@@ -103,6 +123,7 @@ const charts = computed(() => [
         <p>Compare completed runs across architecture and region.</p>
       </div>
       <div class="filters">
+        <button class="btn" :disabled="loading" @click="load"><span v-if="loading" class="spinner" /> Refresh</button>
         <select v-model="groupBy" aria-label="Group by">
           <option value="run">Per run</option>
           <option value="architecture">Group by architecture</option>
@@ -124,8 +145,11 @@ const charts = computed(() => [
     </header>
 
     <p v-if="error" class="banner error">{{ error }}</p>
+    <p v-if="error && rows.length" class="banner warn">Showing the last successful benchmark snapshot.</p>
+    <ActivityLog :activity="activity.state" title="Benchmark preparation" />
+    <p v-if="loaded && !error" class="hint results-summary">{{ filtered.length }} of {{ rows.length }} runs match · {{ scored.length }} runs included in charts. Changing filters and grouping recalculates comparisons locally.</p>
     <div v-if="!loaded" class="empty"><span class="spinner" /> Loading…</div>
-    <div v-else-if="!filtered.length" class="empty card">No completed runs match. Finish a batch to see comparisons.</div>
+    <div v-else-if="!filtered.length && !error" class="empty card">No completed runs match. Finish a batch to see comparisons.</div>
     <template v-else>
       <div class="legend">
         <span v-for="(c, a) in ARCH_COLORS" :key="a"><i :style="{ background: c }" />{{ archLabel(a) }}</span>
@@ -143,7 +167,7 @@ const charts = computed(() => [
             </thead>
             <tbody>
               <tr v-for="r in filtered" :key="r.jobId">
-                <td>{{ r.name }}</td>
+                <td><button class="btn ghost small" @click="go({ view: 'job', jobId: r.jobId })">{{ r.name }} ↗</button></td>
                 <td>{{ taskLabel(r.taskType) }}</td>
                 <td>{{ archLabel(r.architecture) }}</td>
                 <td>{{ r.region }}</td>
@@ -170,6 +194,7 @@ const charts = computed(() => [
   gap: var(--space-sm);
   flex-wrap: wrap;
 }
+.results-summary { margin-bottom: var(--space-md); }
 .filters select {
   width: auto;
 }

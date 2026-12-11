@@ -2,6 +2,7 @@
 import { useWizard } from '../../composables/useWizard'
 import type { TaskType, WorkItem } from '../../types'
 import { TASK_LABELS } from '../../utils/format'
+import ActivityLog from '../ActivityLog.vue'
 
 const emit = defineEmits<{ next: [] }>()
 const w = useWizard()
@@ -64,10 +65,11 @@ function itemSummary(it: WorkItem): string {
       <p v-if="w.createError.value" class="banner error">{{ w.createError.value }}</p>
     </div>
 
+    <ActivityLog :activity="w.createActivity" title="Sample data preparation" />
     <div v-if="w.job.value" class="card preview">
       <div class="phead">
         <h3>{{ w.job.value.name }}</h3>
-        <span class="pill">{{ w.job.value.counts.total }} items queued</span>
+        <span class="pill">{{ w.job.value.counts.total }} items · {{ w.job.value.status === 'draft' ? 'queued' : w.job.value.status }}</span>
       </div>
       <p v-if="stale" class="banner warn">The task, item count or theme changed — regenerate sample data to match.</p>
       <ul v-else-if="w.previewItems.value.length">

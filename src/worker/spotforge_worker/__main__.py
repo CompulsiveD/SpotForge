@@ -4,7 +4,7 @@ import logging
 import signal
 
 from .config import WorkerConfig
-from .identity import build_credential, cosmos_scope, ensure_first_token_exchange
+from .identity import build_credential, ensure_first_token_exchange
 from .imds import ScheduledEventsMonitor, read_instance_metadata
 from .item_store import ItemStore
 from .logging_utils import configure_json_logging
@@ -22,7 +22,7 @@ def main() -> None:
         credential,
         scopes=[
             "https://storage.azure.com/.default",
-            cosmos_scope(cfg.cosmos_endpoint),
+            "https://cosmos.azure.com/.default",
         ],
     )
     metadata = read_instance_metadata()

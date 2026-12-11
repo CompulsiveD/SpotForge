@@ -4,6 +4,7 @@ import type { ArbitrageResult, BatchJob, ComputeConfig, TaskType, WorkItem } fro
 import { optionKey } from '../utils/arbitrage'
 import { buildComputeConfig, computeFormError, defaultComputeForm } from '../utils/compute'
 import { isValidHfModelId } from '../utils/models'
+import { useActivity } from './useActivity'
 
 const CUSTOM = '__custom__'
 
@@ -17,6 +18,9 @@ const generated = ref<{ taskType: TaskType; itemCount: number; theme: string } |
 const creating = ref(false)
 const createError = ref('')
 const previewItems = ref<WorkItem[]>([])
+const createActivity = useActivity()
+const arbitrageActivity = useActivity()
+const launchActivity = useActivity()
 
 const form = reactive(defaultComputeForm())
 const computeConfig = computed<ComputeConfig>(() => buildComputeConfig(form))
@@ -63,6 +67,7 @@ function invalidateArbitrage() {
   arbitrage.value = null
   arbitrageError.value = ''
   selectedKey.value = ''
+  arbitrageActivity.reset()
 }
 
 function invalidateGeneration() {
@@ -70,6 +75,7 @@ function invalidateGeneration() {
   createCtrl?.abort()
   createCtrl = null
   creating.value = false
+  createActivity.reset()
 }
 
 function reset() {
@@ -82,6 +88,7 @@ function reset() {
   createError.value = ''
   launchError.value = ''
   launching.value = false
+  launchActivity.reset()
   Object.assign(form, defaultComputeForm())
   modelChoice.value = ''
   customModel.value = ''
@@ -96,6 +103,8 @@ async function createJob(): Promise<BatchJob | null> {
   const ctrl = (createCtrl = new AbortController())
   const snap = { taskType: taskType.value, itemCount: itemCount.value, theme: theme.value.trim() }
   creating.value = true
+  createActivity.begin()
+  createActivity.step('create', 'Create the batch and sample items', 'running', `${snap.itemCount} ${snap.taskType} work items requested.`)
   createError.value = ''
   job.value = null
   generated.value = null
@@ -107,6 +116,8 @@ async function createJob(): Promise<BatchJob | null> {
     )
     if (seq !== createSeq) return null
     job.value = j
+    createActivity.step('create', 'Create the batch and sample items', 'completed', `Batch ${j.id} created.`)
+    createActivity.step('queue', 'Persist and enqueue work items', 'running', 'Waiting for the control plane to confirm that all items are safely queued.')
     for (let i = 0; i < 60 && j.status === 'initializing'; i++) {
       await new Promise((r) => setTimeout(r, 1000))
       if (seq !== createSeq) return null
@@ -114,16 +125,27 @@ async function createJob(): Promise<BatchJob | null> {
       if (seq !== createSeq) return null
       job.value = j
     }
+    if (j.status === 'initializing') throw new Error('Items are still being prepared. Check the batch in Jobs before generating another batch.')
+    if (j.status !== 'draft') throw new Error(j.error || `Batch preparation ended with status ${j.status}.`)
+    createActivity.step('queue', 'Persist and enqueue work items', 'completed', `${j.counts.total} items ready to launch. No compute started.`)
     generated.value = snap
+    createActivity.step('preview', 'Load sample previews', 'running', 'Reading up to six work items.')
     try {
       const page = await api.listItems({ jobId: j.id, limit: 6 }, ctrl.signal)
-      if (seq === createSeq) previewItems.value = page.items
-    } catch {
-      /* preview is optional */
+      if (seq !== createSeq) return null
+      previewItems.value = page.items
+      createActivity.step('preview', 'Load sample previews', 'completed', `${page.items.length} preview items loaded.`)
+    } catch (e) {
+      if (seq !== createSeq) return null
+      createActivity.step('preview', 'Load sample previews', 'warning', `Batch is ready, but previews could not be loaded: ${e instanceof Error ? e.message : String(e)}`)
     }
+    createActivity.finish()
     return j
   } catch (e) {
-    if (seq === createSeq) createError.value = e instanceof Error ? e.message : String(e)
+    if (seq === createSeq) {
+      createError.value = e instanceof Error ? e.message : String(e)
+      createActivity.fail(e)
+    }
     return null
   } finally {
     if (seq === createSeq) {
@@ -140,13 +162,22 @@ async function runArbitrage(): Promise<void> {
   const ctrl = (arbitrageCtrl = new AbortController())
   const snapJob = job.value.id
   arbitrageLoading.value = true
+  arbitrageActivity.begin()
+  arbitrageActivity.step('request', 'Connect to region discovery', 'running', 'Requesting quota, placement, pricing and eligibility checks. Expand each step as updates arrive.')
   try {
-    const res = await api.arbitrage(
+    const res = await api.arbitrageWithProgress(
       { taskType: taskType.value, itemCount: itemCount.value, compute: computeConfig.value },
+      update => {
+        if (seq !== arbitrageSeq || job.value?.id !== snapJob) return
+        arbitrageActivity.step('request', 'Connect to region discovery', 'completed', 'Connected. The checks below report actual backend progress.')
+        arbitrageActivity.accept(update)
+      },
       ctrl.signal,
     )
     if (seq !== arbitrageSeq || job.value?.id !== snapJob) return
     arbitrage.value = res
+    arbitrageActivity.step('request', 'Connect to region discovery', 'completed', 'Region discovery response received.')
+    arbitrageActivity.finish()
     const prev = selectedKey.value
     const still = res.options.find((o) => optionKey(o) === prev && o.eligible)
     if (!still) selectedKey.value = ''
@@ -155,7 +186,10 @@ async function runArbitrage(): Promise<void> {
       if (best && computeConfig.value.schedule.type === 'immediate') selectedKey.value = optionKey(best)
     }
   } catch (e) {
-    if (seq === arbitrageSeq) arbitrageError.value = e instanceof Error ? e.message : String(e)
+    if (seq === arbitrageSeq) {
+      arbitrageError.value = e instanceof Error ? e.message : String(e)
+      arbitrageActivity.fail(e)
+    }
   } finally {
     if (seq === arbitrageSeq) {
       arbitrageLoading.value = false
@@ -175,6 +209,8 @@ async function launch(): Promise<BatchJob | null> {
     return null
   }
   launching.value = true
+  launchActivity.begin()
+  launchActivity.step('launch', 'Validate model and submit launch intent', 'running', 'The API validates the model and launch settings before accepting the request. Compute provisioning is tracked on the job page.')
   launchError.value = ''
   try {
     const j = await api.launchJob(snapJob, {
@@ -183,9 +219,12 @@ async function launch(): Promise<BatchJob | null> {
       useHfToken: useHfToken.value,
       ...(pinned && sel ? { selection: { region: sel.region, vmSize: sel.vmSize } } : {}),
     })
+    launchActivity.step('launch', 'Validate model and submit launch intent', 'completed', `Launch accepted. Job status: ${j.status}.`)
+    launchActivity.finish()
     return j
   } catch (e) {
     launchError.value = e instanceof Error ? e.message : String(e)
+    launchActivity.fail(e)
     return null
   } finally {
     launching.value = false
@@ -219,6 +258,9 @@ export function useWizard() {
     creating,
     createError,
     previewItems,
+    createActivity: createActivity.state,
+    arbitrageActivity: arbitrageActivity.state,
+    launchActivity: launchActivity.state,
     stale,
     ready,
     pending,

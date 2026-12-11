@@ -7,9 +7,10 @@ import StepTask from './wizard/StepTask.vue'
 import StepCompute from './wizard/StepCompute.vue'
 import StepArbitrage from './wizard/StepArbitrage.vue'
 import StepLaunch from './wizard/StepLaunch.vue'
+import ElapsedTime from './ElapsedTime.vue'
 
 const w = useWizard()
-const { config, configError, loadConfig } = useSession()
+const { config, configError, configLoading, configStartedAt, loadConfig } = useSession()
 const { go } = useRouter()
 
 const steps = ['Sample data', 'Compute', 'Regions', 'Model & launch']
@@ -51,8 +52,8 @@ onMounted(() => {
       </li>
     </ol>
 
-    <p v-if="configError" class="banner error">Could not load configuration: {{ configError }}</p>
-    <div v-else-if="!config" class="empty"><span class="spinner" /> Loading…</div>
+    <div v-if="configError" class="banner error">Could not load configuration: {{ configError }} <button class="btn small" :disabled="configLoading" @click="loadConfig">Retry</button></div>
+    <div v-else-if="!config" class="empty"><span class="spinner" /> Reading supported tasks, regions and Azure resource references… <ElapsedTime :start="configStartedAt" :running="configLoading" prominent /></div>
     <template v-else>
       <StepTask v-if="w.step.value === 1" @next="w.step.value = 2" />
       <StepCompute v-else-if="w.step.value === 2" @back="w.step.value = 1" @next="toArbitrage" />
