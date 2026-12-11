@@ -1,0 +1,12 @@
+# ACR Tasks definition for the Deploy-to-Azure path. Runs on an amd64 agent alongside the
+# background arm64 quick build (`az acr build --platform linux/arm64`), waits for that
+# build's per-deployment marker tag, verifies it really is arm64, then republishes <tag>
+# as an amd64 + arm64 manifest list. Multi-step `build:` steps always use an amd64
+# daemon, so the arm64 image must come from a quick build, not from this file.
+#   az acr run -r <acr> --timeout 28800 --no-wait --file arm64-stitch.acr.yaml \
+#     --set tag=v1 --set marker=arm64-<imageTag> <git context>:src/worker
+version: v1.1.0
+stepTimeout: 28800
+steps:
+  - id: wait-and-stitch
+    cmd: docker sh ./stitch-arm64.sh {{.Run.Registry}} {{.Values.tag}} {{.Values.marker}}

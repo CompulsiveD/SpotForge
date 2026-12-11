@@ -7,8 +7,13 @@ import type { BatchJob, ItemFilters, WorkItem } from '../types'
 import { archLabel, shortId, taskLabel } from '../utils/format'
 import AuthImage from './AuthImage.vue'
 import ProvenanceCard from './ProvenanceCard.vue'
+import { useActivity } from '../composables/useActivity'
+import { isTerminal } from '../utils/timeline'
+import ActivityLog from './ActivityLog.vue'
+import ElapsedTime from './ElapsedTime.vue'
+import AzureResources from './AzureResources.vue'
 
-const { route } = useRouter()
+const { route, go } = useRouter()
 const { config } = useSession()
 
 const filters = reactive({
@@ -29,6 +34,11 @@ const exporting = ref(false)
 let seq = 0
 let ctrl: AbortController | null = null
 const firstPageLoaded = ref(false)
+const jobsError = ref('')
+const activity = useActivity()
+const exportActivity = useActivity()
+const jobsUpdatedAt = ref<number | null>(null)
+const jobsCtrl = new AbortController()
 
 const regions = computed(() => config.value?.regions ?? [])
 const selectedJob = computed(() => jobs.value.find((j) => j.id === filters.jobId))
@@ -40,6 +50,9 @@ async function load(append = false) {
   const signal = ctrl.signal
   loading.value = true
   error.value = ''
+  activity.begin()
+  activity.step('query', append ? 'Load the next page of outputs' : 'Find matching work items', 'running',
+    `Reading up to 24 items${filters.jobId ? ' from the selected job' : ' across jobs'}; active filters are applied by the API.`)
   try {
     const f: ItemFilters = {
       jobId: filters.jobId || undefined,
@@ -56,8 +69,14 @@ async function load(append = false) {
     items.value = append ? [...items.value, ...page.items] : page.items
     continuation.value = page.continuation
     firstPageLoaded.value = true
+    activity.step('query', append ? 'Load the next page of outputs' : 'Find matching work items', 'completed', `${page.items.length} items received; ${items.value.length} loaded in this view.${page.continuation ? ' More items are available.' : ' No further pages.'}`)
+    activity.step('previews', 'Display outputs and provenance', 'completed', 'Saved image previews load individually. Select an item to inspect its input, attempts, worker and output details.')
+    activity.finish()
   } catch (e) {
-    if (mine === seq && !signal.aborted) error.value = e instanceof Error ? e.message : String(e)
+    if (mine === seq && !signal.aborted) {
+      error.value = e instanceof Error ? e.message : String(e)
+      activity.fail(e)
+    }
   } finally {
     if (mine === seq) loading.value = false
   }
@@ -71,6 +90,8 @@ watch(filters, () => {
   continuation.value = undefined
   firstPageLoaded.value = false
   loading.value = true
+  activity.begin()
+  activity.step('filters', 'Apply updated filters', 'running', 'Waiting briefly for your input before starting a new query.')
   if (debounce) clearTimeout(debounce)
   debounce = setTimeout(() => void load(), 300)
 })
@@ -79,24 +100,40 @@ onBeforeUnmount(() => {
   if (debounce) clearTimeout(debounce)
   seq++
   ctrl?.abort()
+  jobsCtrl.abort()
 })
 
-onMounted(async () => {
-  void load()
+async function loadJobs() {
   try {
-    jobs.value = await api.listJobs()
-  } catch {
-    // job filter just stays empty
+    jobs.value = await api.listJobs(jobsCtrl.signal)
+    jobsUpdatedAt.value = Date.now()
+    jobsError.value = ''
+  } catch (e) {
+    if (jobsCtrl.signal.aborted) return
+    jobsError.value = `Job names could not be loaded: ${e instanceof Error ? e.message : String(e)}`
   }
+}
+function refresh() {
+  void load()
+  void loadJobs()
+}
+onMounted(() => {
+  refresh()
 })
 
 async function exportZip() {
-  if (!filters.jobId) return
+  if (!filters.jobId || exporting.value) return
+  const jobId = filters.jobId
   exporting.value = true
+  exportActivity.begin()
+  exportActivity.step('export', 'Assemble outputs and manifest', 'running', 'The API is reading saved artifacts and building a ZIP. The selected filters do not limit this job export.')
   try {
-    downloadBlob(await api.fetchExportBlob(filters.jobId), `spotforge-${shortId(filters.jobId)}.zip`)
+    downloadBlob(await api.fetchExportBlob(jobId), `spotforge-${shortId(jobId)}.zip`)
+    exportActivity.step('export', 'Assemble outputs and manifest', 'completed', `Archive for job ${shortId(jobId)} received and handed to your browser for download.`)
+    exportActivity.finish()
   } catch (e) {
     error.value = e instanceof Error ? e.message : String(e)
+    exportActivity.fail(e)
   } finally {
     exporting.value = false
   }
@@ -116,9 +153,12 @@ function tilePreview(it: WorkItem): string {
         <h1>Provenance gallery</h1>
         <p>Every output with where, how and at what price it was produced.</p>
       </div>
+      <div class="page-actions">
+      <button class="btn" :disabled="loading" @click="refresh"><span v-if="loading" class="spinner" /> Refresh</button>
       <button class="btn primary" :disabled="!filters.jobId || exporting" :title="filters.jobId ? '' : 'Select a job to export'" @click="exportZip">
         <span v-if="exporting" class="spinner" /> Download ZIP + manifest
       </button>
+      </div>
     </header>
 
     <div class="filters">
@@ -144,11 +184,20 @@ function tilePreview(it: WorkItem): string {
         <option v-for="s in ['completed', 'failed', 'processing', 'pending']" :key="s" :value="s">{{ s }}</option>
       </select>
     </div>
-    <p v-if="selectedJob" class="hint">Showing outputs of “{{ selectedJob.name }}”.</p>
+    <div v-if="selectedJob" class="selected-job">
+      <button class="btn small" @click="go({ view: 'job', jobId: selectedJob.id })">{{ selectedJob.name }} · {{ selectedJob.status }} ↗</button>
+      <ElapsedTime :start="selectedJob.launchedAt ?? selectedJob.createdAt" :end="isTerminal(selectedJob.status) ? selectedJob.completedAt : jobsUpdatedAt" :label="isTerminal(selectedJob.status) ? 'Run duration' : 'Elapsed at last refresh'" />
+      <AzureResources :job="selectedJob" />
+    </div>
 
     <p v-if="error" class="banner error">{{ error }}</p>
+    <p v-if="jobsError" class="banner warn">{{ jobsError }}</p>
+    <p v-if="items.length && (loading || error)" class="banner warn">Showing previous results{{ loading ? ' while the query updates' : ' because the latest operation failed' }}.</p>
+    <ActivityLog :activity="exportActivity.state" title="Output export" />
+    <ActivityLog :activity="activity.state" title="Gallery · query activity" />
+    <p v-if="firstPageLoaded && !loading" class="hint result-count">{{ items.length }} items loaded · {{ items.filter(item => item.status === 'completed').length }} completed · {{ continuation ? 'More pages available' : 'All matching items loaded' }}</p>
     <div v-if="loading && !items.length" class="empty"><span class="spinner" /> Loading…</div>
-    <div v-else-if="!items.length" class="empty card">No items match these filters.</div>
+    <div v-else-if="!items.length && !error" class="empty card">No items match these filters.</div>
     <div v-else class="grid">
       <button v-for="it in items" :key="it.id" class="tile" :class="it.status" @click="selected = it">
         <div class="thumb">
@@ -177,6 +226,8 @@ function tilePreview(it: WorkItem): string {
   gap: var(--space-sm);
   margin-bottom: var(--space-md);
 }
+.page-actions, .selected-job { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.selected-job, .result-count { margin-bottom: var(--space-md); }
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));

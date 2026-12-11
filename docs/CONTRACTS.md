@@ -20,7 +20,7 @@ Deployed with the **Deploy to Azure** button (portal form over `infra/azuredeplo
 | `azure.yaml` | Infra | azd project: `api` and `web` services (remote ACR build) |
 | `src/api/` | Backend | Express + TypeScript control plane API, scheduler, reaper, orchestrator |
 | `src/web/` | Frontend | Vue 3 + TypeScript + Vite SPA, `nginx/default.conf.template` (SPA routing + `/api` proxy) |
-| `src/worker/` | Worker | Python Hugging Face batch worker, `Dockerfile` (CPU, multi-arch amd64/arm64), `Dockerfile.cuda`, `multiarch-manifest.acr.yaml` (azd), `arm64-multiarch.acr.yaml` (button path background arm64 build) |
+| `src/worker/` | Worker | Python Hugging Face batch worker, `Dockerfile` (CPU, multi-arch amd64/arm64), `Dockerfile.cuda`, `multiarch-manifest.acr.yaml` (azd and manual re-publish), `arm64-stitch.acr.yaml` + `stitch-arm64.sh` (button path: background multi-arch publish after the arm64 quick build) |
 | `activity-1/` .. `activity-7/` | Docs | Workshop: deploy (button or azd), then scenario walkthroughs; `activity-7/cleanup.{sh,ps1}` backstop teardown |
 | `docs/` | Docs | This file, `LOCAL_DEV.md`, `architecture.svg`, `architecture-detailed.svg` (deep dive), `architecture-production-reference.svg` (not deployed) |
 
@@ -137,6 +137,31 @@ interface ArbitrageResult {
   warnings: string[];               // e.g. "Spot Placement Score API unavailable; showing Unknown"
 }
 
+interface ActivityStep {
+  id: string;                      // stable within one operation; updates replace this step
+  parentId?: string;               // optional high-level step containing this detail
+  label: string;
+  status: "running" | "completed" | "warning" | "failed";
+  detail?: string;                 // safe, human-readable summary; never credentials/provider bodies
+  timestamp: string;               // ISO, when this update was produced
+}
+
+type ArbitrageStreamEvent =
+  | { type: "progress"; step: ActivityStep }
+  | { type: "heartbeat" }
+  | { type: "result"; result: ArbitrageResult }
+  | { type: "error"; message: string };
+
+// Optional, verified ARM IDs; missing context produces no link, never a guessed ID.
+interface PortalResources {
+  controlResourceGroup?: string;
+  computeResourceGroup?: string;
+  storageAccount?: string;
+  cosmosAccount?: string;
+  containerRegistry?: string;
+  logs?: string;
+}
+
 interface JobSelection extends RegionOption { selectedAt: string; }
 
 interface JobCounts { total: number; pending: number; inFlight: number; completed: number; failed: number; retried: number; }
@@ -216,7 +241,7 @@ All routes except `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/unl
 | GET | `/health` | | `{ status: "ok" }` |
 | GET | `/auth/status` | | `{ mode: "pin" \| "easyauth" \| "none", authenticated: boolean, user?: string }` |
 | POST | `/auth/unlock` | `{ pin }` | `{ token, expiresAt }` (HMAC-signed, 12 h) |
-| GET | `/config` | | `{ regions, architectures: {arch: vmSkus[]}, taskTypes: {task: {defaultModel, curatedModels[]}}, features: { arbitrage, aks, nap, hfToken } }` |
+| GET | `/config` | | `{ regions, architectures: {arch: vmSkus[]}, taskTypes: {task: {defaultModel, curatedModels[]}}, features: { arbitrage, aks, nap, hfToken }, portalResources: PortalResources }` |
 | POST | `/jobs` | `{ name?, taskType, itemCount (10-200), theme? }` | `BatchJob` (status `draft`; items created + enqueued) |
 | GET | `/jobs` | | `BatchJob[]` (newest first) |
 | GET | `/jobs/:id` | | `BatchJob` |
@@ -233,6 +258,47 @@ All routes except `GET /api/health`, `GET /api/auth/status`, `POST /api/auth/unl
 | GET | `/spot/reaper` | | `{ lastRunAt, clusters: [{ name, jobId, expiresAt, status }] }` |
 
 Auth header: `Authorization: Bearer <token>` (see "Hardening rules → Auth").
+
+### Region discovery progress
+
+`POST /arbitrage` keeps its existing JSON response by default. With
+`Accept: application/x-ndjson`, it streams newline-delimited `ArbitrageStreamEvent`
+records over the same authenticated POST (no tokens in URLs). Input validation
+still returns normal HTTP errors before streaming begins. The stream disables
+proxy buffering/caching, sends heartbeats during long reads, and ends with exactly
+one `result` or `error` record. A disconnected client stops receiving updates;
+shared cache reads may finish independently. Stream errors expose only a safe
+summary; clients must treat premature EOF as a failure, never a successful scan.
+
+Progress reports actual starts/completions for SKU restrictions, quota, placement
+scores, regional pricing/eligibility and final ranking. Details nest under these
+steps by `parentId`. Cached reads are permitted and described as such; progress
+must not imply fresh data when a cache was used. Missing Azure data retains the
+existing warnings and eligibility rules.
+
+## Mission Control activity visualization
+
+- The job page presents a simplified live architecture: control plane and job queue
+  -> ephemeral AKS / Hugging Face workers -> durable Blob outputs.
+- Activity is derived from the existing `BatchJob`, metrics and lifecycle events;
+  animation indicates the current phase, not measured bytes, download percentage,
+  Azure deployment substeps or an estimated completion time.
+- Show a plain-language current action, next step, time in the current phase when
+  its timestamp is known, and metrics refresh freshness. Stop activity animations
+  for terminal jobs, cancellation requests, failed metrics refreshes or metrics
+  older than 15 seconds. Respect `prefers-reduced-motion`.
+- Only completed items indicate saved outputs. Settled items include failures;
+  an empty queue does not mean that processing or cleanup is complete.
+- Keep lifecycle history, counters, nodes and events available below the diagram.
+- Make total run elapsed time distinct from time in the current phase; completed
+  durations freeze at the recorded end timestamp. No invented ETAs.
+- All main pages show request/activity state, elapsed duration and expandable
+  details where work is performed. Failed refreshes preserve prior data and label
+  it as potentially stale; cancellation/superseded requests cannot overwrite newer logs.
+- Azure portal links use only known ARM IDs from authenticated config or job
+  cluster metadata; derive cluster IDs only from a known subscription and the
+  recorded cluster resource group/name. Open `https://portal.azure.com/` in a new
+  tab with `rel="noopener noreferrer"`. Never include auth tokens or secrets.
 
 ## Control-plane environment variables (`src/api/.env.example`)
 
@@ -301,6 +367,12 @@ The backend runs as a **single replica** (scheduler, monitor and reaper are in-p
 The worker reads `vmSize`, `location`, and `priority` from IMDS
 (`http://169.254.169.254/metadata/instance/compute?api-version=2021-02-01`, header `Metadata: true`)
 with env fallbacks, and polls IMDS Scheduled Events to stop taking new messages on `Preempt`.
+
+Startup token checks request `https://storage.azure.com/.default` and
+`https://cosmos.azure.com/.default`. The Cosmos account endpoint (including its
+optional `:443` port) is a data-plane URL, not the audience for this startup check.
+Keep bounded federation-propagation retries; do not derive the startup token scope
+from `COSMOS_ENDPOINT`.
 
 Per-message algorithm: receive (visibility timeout) → read item; if already terminal (`completed`/`failed`) delete message and continue → if `dequeue_count > MAX_ATTEMPTS` send to poison, mark item `failed` (ETag-conditional, only if not terminal), delete → mark item `processing` (`attempts = dequeue_count`) → run inference while a background thread renews visibility (`update_message`, keeping the newest pop receipt) every `VISIBILITY_TIMEOUT_SECONDS/2` → upload blob (deterministic path, overwrite; inputs are seeded so duplicate outputs are equivalent) → replace item as `completed` with provenance, ETag-conditional on the doc read at start (on 412 re-read: if terminal, skip) → delete message with latest pop receipt. Never transition `completed` → `failed`. Use `WorkloadIdentityCredential`/`DefaultAzureCredential` and retry the first token exchange with bounded backoff (federation can lag ~1-2 min). Models load with `trust_remote_code=False` and prefer safetensors.
 

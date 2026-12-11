@@ -132,11 +132,15 @@ creates the same two resource groups, identities, data, registry and apps as
   **polls** each run (`az acr build --no-wait` + `az acr task show-run`) rather than
   streaming logs — a long log stream can drop with `AuthenticationFailed` while the
   run continues. Runs that end in `Timeout`/`Error` are retried once. It then
-  imports `v1-amd64` as `spotforge-worker:v1` and queues
-  `src/worker/arm64-multiarch.acr.yaml` **in the background** (`--platform
-  linux/arm64`, 3 h timeout): ACR arm64 agents can queue for a long time, so the
-  deployment doesn't wait for it. When that run succeeds, `v1` becomes an amd64 +
-  arm64 manifest list; until then arm64 jobs can't run. The run ID is the
+  imports `v1-amd64` as `spotforge-worker:v1` and queues two **background** runs
+  the deployment doesn't wait for (ACR arm64 agents can queue for a long time):
+  an arm64 quick build (`az acr build --platform linux/arm64`, 3 h timeout) tagged
+  `v1-arm64` and `arm64-<imageTag>`, and an amd64 run of
+  `src/worker/arm64-stitch.acr.yaml` that waits for the `arm64-<imageTag>` marker,
+  verifies the image is really arm64, and republishes `v1` as an amd64 + arm64
+  manifest list. Until then arm64 jobs can't run. (The arm64 image must come from a
+  quick build: multi-step `az acr run` build steps use an amd64 daemon even with
+  `--platform linux/arm64`.) The arm64 build's run ID is the
   `SPOTFORGE_ARM64_BUILD_RUN_ID` output. ACR Tasks uses the classic Docker builder,
   so Dockerfiles must not use BuildKit-only syntax (`COPY --chmod`, `RUN --mount`).
   With a Git context the subfolder is the build context, so `-f Dockerfile.cuda`

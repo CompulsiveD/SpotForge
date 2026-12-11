@@ -4,6 +4,7 @@ import { Aks, clusterName } from "./aks";
 import { Arbitrage } from "./arbitrage";
 import { failStuckItem, listItems } from "./store";
 import type { StoredItem, StoredJob } from "./store";
+import type { ActivityStep } from "../models";
 
 const fake = vi.hoisted(() => ({
   query: vi.fn(), read: vi.fn(), replace: vi.fn(), item: vi.fn(), upsert: vi.fn(), listSkus: vi.fn(), usage: vi.fn(),
@@ -104,6 +105,23 @@ it("degrades a 403 to Unknown and caches only compact per-region Resource SKUs",
   );
   await arb.evaluate("embeddings", 10, { ...compute, vmSkus: [size] });
   expect(fake.listSkus).toHaveBeenCalledTimes(2);
+});
+
+it("reports real regional progress and marks missing quota as a warning without granting eligibility", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.includes("management.azure.com")
+    ? Response.json({ placementScores: [{ region, sku: size, score: "High" }, { region: "westus", sku: size, score: "High" }] })
+    : Response.json({ Items: [{ skuName: "D4 Spot", retailPrice: .05 }, { skuName: "D4", retailPrice: .2 }] })));
+  fake.usage.mockImplementation((location: string) => location === "westus"
+    ? (async function* () { throw new Error("quota unavailable"); })()
+    : asAsync(...["lowPriorityCores", "cores", "standardDASv5Family"].map(value => ({ name: { value }, currentValue: 0, limit: 20 }))));
+  const updates: ActivityStep[] = [];
+  const { result } = await new Arbitrage(config).evaluate("embeddings", 10, { ...compute, vmSkus: [size] }, false, undefined, step => updates.push(step));
+  expect(updates.find(step => step.id === "quota" && step.status === "running")).toBeDefined();
+  expect(updates.find(step => step.id === "quota-westus" && step.status === "warning")).toMatchObject({ parentId: "quota" });
+  expect(updates.find(step => step.id === "pricing-westus" && step.status === "warning")?.detail).toContain("quota unverified");
+  expect(updates.at(-1)).toMatchObject({ id: "ranking", status: "completed" });
+  expect(result.options.find(row => row.region === "westus")?.eligible).toBe(false);
+  expect(result.options.find(row => row.region === region)?.eligible).toBe(true);
 });
 
 it("caches Kubernetes clients, refreshes after a 401 or expiry, and clears on teardown", async () => {

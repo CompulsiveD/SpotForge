@@ -6,12 +6,14 @@ on:
       - 'infra/**'
       - 'src/**/Dockerfile*'
       - 'src/worker/*.acr.yaml'
+      - 'src/worker/*.sh'
       - '.github/workflows/validate-template.yml'
   pull_request:
     paths:
       - 'infra/**'
       - 'src/**/Dockerfile*'
       - 'src/worker/*.acr.yaml'
+      - 'src/worker/*.sh'
       - '.github/workflows/validate-template.yml'
   workflow_dispatch:
 

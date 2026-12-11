@@ -5,6 +5,7 @@ import type { WorkItem } from '../types'
 import { archLabel, formatDateTime, formatMs, formatPricePerHour, shortId, taskLabel } from '../utils/format'
 import AuthImage from './AuthImage.vue'
 import Sparkline from './Sparkline.vue'
+import ElapsedTime from './ElapsedTime.vue'
 
 const props = defineProps<{ item: WorkItem }>()
 const emit = defineEmits<{ close: [] }>()
@@ -13,6 +14,8 @@ const output = ref<unknown>(null)
 const rawText = ref('')
 const outputError = ref('')
 const zoom = ref(false)
+const outputLoading = ref(false)
+const outputStartedAt = ref<number | null>(null)
 
 const isImage = computed(() => props.item.taskType === 'image-generation')
 const hasOutput = computed(() => props.item.status === 'completed' && !!props.item.outputBlob)
@@ -22,6 +25,8 @@ const ctrl = new AbortController()
 onMounted(async () => {
   window.addEventListener('keydown', onKey)
   if (!hasOutput.value || isImage.value) return
+  outputLoading.value = true
+  outputStartedAt.value = Date.now()
   try {
     rawText.value = await api.fetchOutputText(props.item.jobId, props.item.id, ctrl.signal)
     try {
@@ -31,6 +36,8 @@ onMounted(async () => {
     }
   } catch (e) {
     if (!ctrl.signal.aborted) outputError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    outputLoading.value = false
   }
 })
 onBeforeUnmount(() => {
@@ -84,6 +91,7 @@ const rows = computed(() => [
             <AuthImage :job-id="item.jobId" :item-id="item.id" :alt="prompt || 'Output'" eager />
           </button>
           <div v-else-if="hasOutput" class="viewer">
+            <p v-if="outputLoading" class="muted" role="status">Reading the saved output from Blob Storage… <ElapsedTime :start="outputStartedAt" running /></p>
             <template v-if="outputError"><p class="banner error">{{ outputError }}</p></template>
             <template v-else-if="item.taskType === 'embeddings' && vector.length">
               <p class="muted">{{ out.dimensions ?? vector.length }} dimensions · norm {{ typeof out.norm === 'number' ? out.norm.toFixed(4) : '—' }}</p>

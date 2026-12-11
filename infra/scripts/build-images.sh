@@ -147,12 +147,21 @@ echo 'Publishing spotforge-worker:v1 (amd64 for now)...'
 run_logged worker-v1 az acr import -n "$ACR_NAME" -g "$RESOURCE_GROUP" \
   --source "$login_server/spotforge-worker:v1-amd64" --image spotforge-worker:v1 --force --only-show-errors
 
-# arm64 runs in the background: ACR arm64 agents can queue for a long time. When it succeeds the task
-# republishes v1 as an amd64 + arm64 manifest list. Track it with: az acr task list-runs -r <acr> -o table
+# arm64 runs in the background because ACR arm64 agents can queue for a long time. It must be a quick
+# build: multi-step `az acr run` build steps use an amd64 daemon even with --platform linux/arm64.
+# A second (amd64) run waits for this deployment's marker tag and then republishes v1 as an
+# amd64 + arm64 manifest list. Track both with: az acr task list-runs -r <acr> -o table
+arm64_marker="arm64-$IMAGE_TAG"
 arm64_run=''
-if arm64_run=$(queue_run worker-arm64 az acr run -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/arm64 \
-    --timeout 10800 --file arm64-multiarch.acr.yaml --set tag=v1 "$(ctx src/worker)"); then
+if arm64_run=$(queue_run worker-arm64 az acr build -r "$ACR_NAME" -g "$RESOURCE_GROUP" --platform linux/arm64 \
+    --timeout 10800 -t spotforge-worker:v1-arm64 -t "spotforge-worker:$arm64_marker" "$(ctx src/worker)"); then
   echo "arm64 worker build queued in the background as ACR run $arm64_run."
+  if stitch_run=$(queue_run worker-arm64-stitch az acr run -r "$ACR_NAME" -g "$RESOURCE_GROUP" --timeout 28800 \
+      --file arm64-stitch.acr.yaml --set tag=v1 --set "marker=$arm64_marker" "$(ctx src/worker)"); then
+    echo "Multi-arch publish of spotforge-worker:v1 queued as ACR run $stitch_run."
+  else
+    echo 'WARNING: could not queue the multi-arch publish of spotforge-worker:v1 (see activity-1 troubleshooting).' >&2
+  fi
 else
   echo 'WARNING: could not queue the background arm64 worker build; arm64 jobs need it (see activity-1 troubleshooting).' >&2
 fi

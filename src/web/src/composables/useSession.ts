@@ -7,6 +7,8 @@ const authChecked = ref(false)
 const needsUnlock = ref(false)
 const config = ref<AppConfig | null>(null)
 const configError = ref('')
+const configLoading = ref(false)
+const configStartedAt = ref<number | null>(null)
 const bootError = ref('')
 let redirecting = false
 
@@ -24,11 +26,16 @@ setUnauthorizedHandler(() => {
 })
 
 async function loadConfig() {
+  if (configLoading.value) return
+  configLoading.value = true
+  configStartedAt.value = Date.now()
   try {
     config.value = await api.getConfig()
     configError.value = ''
   } catch (e) {
     configError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    configLoading.value = false
   }
 }
 
@@ -63,5 +70,5 @@ function lock() {
 }
 
 export function useSession() {
-  return { auth, authChecked, needsUnlock, config, configError, bootError, bootstrap, unlock, lock, loadConfig }
+  return { auth, authChecked, needsUnlock, config, configError, configLoading, configStartedAt, bootError, bootstrap, unlock, lock, loadConfig }
 }

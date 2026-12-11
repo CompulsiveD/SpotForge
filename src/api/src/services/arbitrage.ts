@@ -1,11 +1,12 @@
 import type { Config } from "../config";
-import type { ArbitrageResult, ComputeConfig, PlacementScore, RegionOption, TaskType } from "../models";
+import type { ActivityStep, ArbitrageResult, ComputeConfig, PlacementScore, RegionOption, TaskType } from "../models";
 import { requireAzure } from "./azure";
 import { skus, secondsPerItem } from "./catalog";
 import { HttpError, ignoreMissing } from "./errors";
 import { snapshots } from "./store";
 
 type Usage = { name?: { value?: string }; currentValue?: number; limit?: number };
+type Report = (id: string, label: string, status: ActivityStep["status"], detail?: string, parentId?: string) => void;
 export function quotaRemaining(rows: Usage[]) {
   const quota: Record<string, number> = {};
   for (const row of rows) if (row.name?.value && Number.isFinite(row.currentValue) && Number.isFinite(row.limit)) {
@@ -159,7 +160,7 @@ export class Arbitrage {
     });
   }
 
-  private async placement(regions: string[], sizes: string[], count: number, zones: string[], fresh = false) {
+  private async placement(regions: string[], sizes: string[], count: number, zones: string[], fresh = false, report?: Report) {
     const scores: Record<string, PlacementScore> = Object.fromEntries(regions.flatMap(region => sizes.map(sku => [keyOf(region, sku), "Unknown"])));
     const stale = new Set<string>();
     let throttled = false;
@@ -178,7 +179,13 @@ export class Arbitrage {
       }
     }));
     const batches = [...missing.entries()].flatMap(([pending, regions]) => placementBatches(regions.sort(), pending.split(","), count, zonal));
-    await Promise.all(batches.map(async body => {
+    report?.("placement-cache", "Check placement snapshots", "completed",
+      `${regions.length * sizes.length - batches.reduce((sum, batch) => sum + batch.desiredLocations.length * batch.desiredSizes.length, 0)} cached region/SKU pairs; ${batches.length} Azure requests needed.`, "placement");
+    await Promise.all(batches.map(async (body, index) => {
+      const stepId = `placement-${index}`;
+      const label = `Placement request ${index + 1} of ${batches.length}`;
+      const detail = `${body.desiredLocations.join(", ")}; ${body.desiredSizes.map(value => value.sku).join(", ")}. Requests are serialized to respect Azure limits.`;
+      report?.(stepId, label, "running", detail, "placement");
       const key = `placement-request:${this.config.subscription}:${JSON.stringify(body)}`;
       const request = async () => {
         if (Date.now() < this.placementNotBefore) return { throttled: true } as const;
@@ -213,7 +220,10 @@ export class Arbitrage {
         this.placementQueue = promise.catch(() => undefined);
       }
       const response = await promise.catch(() => undefined);
-      if (!response) return;
+      if (!response) {
+        report?.(stepId, label, "warning", "Azure placement request failed; affected scores remain Unknown.", "placement");
+        return;
+      }
       if (response.throttled) throttled = true;
       await Promise.all(body.desiredLocations.flatMap(region => body.desiredSizes.map(async ({ sku }) => {
         const pair = keyOf(region, sku);
@@ -224,11 +234,16 @@ export class Arbitrage {
         scores[pair] = aggregatePlacement(values, zones);
         if (response.throttled) stale.add(pair);
       })));
+      report?.(stepId, label, response.throttled || !response.pairs ? "warning" : "completed",
+        response.throttled ? "Azure rate limited the request; usable cached scores are marked stale."
+          : response.pairs ? detail : "Azure did not return placement results; affected scores remain Unknown.", "placement");
     }));
     return { scores, stale, throttled };
   }
 
-  async evaluate(taskType: TaskType, itemCount: number, compute: ComputeConfig, fresh = false, regionOnly?: string) {
+  async evaluate(taskType: TaskType, itemCount: number, compute: ComputeConfig, fresh = false, regionOnly?: string, onProgress?: (step: ActivityStep) => void) {
+    const report: Report = (id, label, status, detail, parentId) =>
+      onProgress?.({ id, label, status, detail, parentId, timestamp: new Date().toISOString() });
     if (!this.config.features.arbitrage) throw new HttpError(503, "Arbitrage is not configured");
     const client = requireAzure("compute");
     const warnings = new Set<string>();
@@ -237,8 +252,14 @@ export class Arbitrage {
     const regions = regionOnly ? [regionOnly] : this.config.regions;
     const zones = compute.zones ?? [];
     const relevant = new Set([...skus.map(sku => sku.name), ...this.config.systemSkus]);
+    report("candidates", "Prepare region and compute candidates", "completed", `${regions.length} regions, ${workerSkus.length} worker SKUs, ${nodes} requested Spot nodes per option.`);
+    report("skus", "Check SKU availability and restrictions", "running", "Reading valid snapshots or querying Azure by region.");
+    report("placement", "Read Spot placement scores", "running", "Checking snapshots first, then requesting missing scores from Azure.");
+    report("quota", "Verify regional compute quota", "running", "Checking remaining Spot, total regional and system-pool family vCPUs.");
     const [regionalSkus, placement, regionalQuotas] = await Promise.all([
-      Promise.all(regions.map(region => this.cached("skus", `${this.config.subscription}:${region}:${this.config.systemSkus.join(",")}`, fresh, async () => {
+      Promise.all(regions.map(async region => {
+        report(`skus-${region}`, region, "running", "Reading SKU restrictions (a valid cached snapshot may be used).", "skus");
+        const values = await this.cached("skus", `${this.config.subscription}:${region}:${this.config.systemSkus.join(",")}`, fresh, async () => {
         const values: ResourceSku[] = [];
         for await (const sku of client.resourceSkus.list({ filter: `location eq '${region}'` })) {
           if (sku.resourceType !== "virtualMachines" || !sku.name || !relevant.has(sku.name)) continue;
@@ -247,23 +268,48 @@ export class Arbitrage {
             locationInfo: sku.locationInfo?.map(({ location, zones }) => ({ location, zones })), restrictions: sku.restrictions });
         }
         return values;
-      }).catch(() => { warnings.add(`Resource SKU restrictions unverified in ${region}`); return undefined; }))),
-      this.placement(regions, workerSkus.map(s => s.name), nodes, zones, fresh),
+        }).catch(() => { warnings.add(`Resource SKU restrictions unverified in ${region}`); return undefined; });
+        report(`skus-${region}`, region, values ? "completed" : "warning",
+          values ? `${values.length} relevant SKU records read; applying region and zone restrictions.` : "SKU restrictions could not be verified; affected rows will be ineligible.", "skus");
+        return values;
+      })).then(values => {
+        report("skus", "Check SKU availability and restrictions", values.some(value => !value) ? "warning" : "completed", `${values.filter(Boolean).length} of ${regions.length} regional SKU inventories verified.`);
+        return values;
+      }),
+      this.placement(regions, workerSkus.map(s => s.name), nodes, zones, fresh, report).then(value => {
+        const unknown = Object.values(value.scores).filter(score => score === "Unknown").length;
+        report("placement", "Read Spot placement scores", value.throttled || unknown ? "warning" : "completed",
+          `${Object.keys(value.scores).length} region/SKU scores; ${unknown} Unknown; ${value.stale.size} stale cached scores.`);
+        return value;
+      }),
       Promise.all(regions.map(async region => {
+        report(`quota-${region}`, region, "running", "Reading live vCPU usage and limits.", "quota");
         const values: Usage[] = [];
         try { for await (const row of client.usage.list(region)) values.push(row); }
-        catch { warnings.add(`Quota unavailable in ${region}`); return {}; }
-        return quotaRemaining(values);
-      })),
+        catch {
+          warnings.add(`Quota unavailable in ${region}`);
+          report(`quota-${region}`, region, "warning", "Quota unavailable; affected rows will be ineligible.", "quota");
+          return {};
+        }
+        const quota = quotaRemaining(values);
+        report(`quota-${region}`, region, quota.lowprioritycores === undefined || quota.cores === undefined ? "warning" : "completed",
+          `Spot vCPUs remaining: ${quota.lowprioritycores ?? "unverified"}; regional vCPUs remaining: ${quota.cores ?? "unverified"}.`, "quota");
+        return quota;
+      })).then(values => {
+        report("quota", "Verify regional compute quota", values.some(value => value.lowprioritycores === undefined || value.cores === undefined) ? "warning" : "completed", `Quota checks finished for ${regions.length} regions; missing data never grants eligibility.`);
+        return values;
+      }),
     ]);
     const pools = new Map<string, { vmSize: string; pricePerHour: number | null }>();
     const options: RegionOption[] = [];
     const getPrice = (region: string, sku: string) => this.prices(region, sku, fresh).catch(() => {
       warnings.add("One or more Retail Prices queries failed"); return { spot: null, payg: null };
     });
+    report("pricing", "Read prices and evaluate launch eligibility", "running", "Reading cached or live Retail Prices for Spot workers and the regular system pool; processing up to three regions at a time.");
     // Limit concurrent calls to the public pricing endpoint.
     for (const group of chunks(regions.map((region, i) => ({ region, quota: regionalQuotas[i], available: regionalSkus[i] })), 3)) {
       await Promise.all(group.map(async ({ region, quota, available }) => {
+        report(`pricing-${region}`, region, "running", `Checking system-pool pricing and ${workerSkus.length} worker SKUs against quota, restrictions and your price cap.`, "pricing");
         const candidates = this.config.systemSkus.map(vmSize => {
           const details = available?.find(row => row.name === vmSize);
           const family = details?.family ?? skus.find(s => s.name === vmSize)?.family ?? (vmSize === "Standard_D4ads_v5" ? "standardDADSv5Family" : undefined);
@@ -298,6 +344,10 @@ export class Arbitrage {
             eligible: !reason, ineligibleReason: reason, rank: 0 };
         }));
         options.push(...rows);
+        const eligibleCount = rows.filter(row => row.eligible).length;
+        const reasons = [...new Set(rows.filter(row => !row.eligible).map(row => row.ineligibleReason))];
+        report(`pricing-${region}`, region, eligibleCount === rows.length ? "completed" : "warning",
+          `${eligibleCount} of ${rows.length} options eligible.${reasons.length ? ` Exclusions: ${reasons.join("; ")}.` : ""}`, "pricing");
       }));
     }
     if (options.some(row => row.placementScore === "Unknown")) warnings.add("Spot Placement Score API unavailable or missing results; showing Unknown");
@@ -305,7 +355,11 @@ export class Arbitrage {
       ? "Spot Placement Score API rate limited; cached placement scores are marked stale"
       : "Spot Placement Score API rate limited; no usable cached placement scores");
     if (options.some(row => row.spotPricePerHour === null || row.paygPricePerHour === null || row.systemPoolPricePerHour === null)) warnings.add("Some retail prices are missing; affected options are ineligible");
+    report("pricing", "Read prices and evaluate launch eligibility", warnings.size ? "warning" : "completed", `${options.length} options evaluated; ${options.filter(row => row.eligible).length} eligible.`);
+    report("ranking", "Rank viable region / SKU options", "running", "Balancing estimated cost, speed and placement score using your priority.");
     const result: ArbitrageResult = { generatedAt: new Date().toISOString(), taskType, architecture: compute.architecture, itemCount, options: rankOptions(options, compute.priority), warnings: [...warnings].sort() };
+    const best = result.options.find(row => row.eligible);
+    report("ranking", "Rank viable region / SKU options", best ? "completed" : "warning", best ? `Top eligible option: ${best.region} / ${best.vmSize}. ${warnings.size} warning(s).` : "No options are eligible. Expand the checks above or review exclusions in the results table.");
     return { result, pools };
   }
 }

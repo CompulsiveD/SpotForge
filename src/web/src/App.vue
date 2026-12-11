@@ -8,10 +8,13 @@ import MissionControl from './components/MissionControl.vue'
 import JobsList from './components/JobsList.vue'
 import BenchmarksView from './components/BenchmarksView.vue'
 import GalleryView from './components/GalleryView.vue'
+import AzureResources from './components/AzureResources.vue'
+import ElapsedTime from './components/ElapsedTime.vue'
 
 const { route, go } = useRouter()
 const { auth, authChecked, needsUnlock, config, bootError, bootstrap, lock } = useSession()
 const menuOpen = ref(false)
+const bootStartedAt = Date.now()
 
 const links: { view: View; label: string }[] = [
   { view: 'setup', label: 'New run' },
@@ -32,7 +35,7 @@ onMounted(bootstrap)
 </script>
 
 <template>
-  <div v-if="!authChecked" class="boot"><span class="spinner" /></div>
+  <div v-if="!authChecked" class="boot"><div class="boot-content"><span class="spinner" /><p>Connecting to the control plane and checking your session…</p><ElapsedTime :start="bootStartedAt" running prominent /></div></div>
   <div v-else-if="bootError && !auth" class="boot err">
     <div class="card">
       <h2>Cannot reach the control plane</h2>
@@ -49,6 +52,7 @@ onMounted(bootstrap)
         <div class="links" :class="{ open: menuOpen }">
           <button v-for="l in links" :key="l.view" :class="{ on: activeView === l.view }" @click="nav(l.view)">{{ l.label }}</button>
           <span class="spacer" />
+          <AzureResources />
           <span v-if="flags" class="flags" title="Control plane capabilities">
             <span class="pill" :class="flags.aks ? 'good' : 'muted'">AKS</span>
             <span class="pill" :class="flags.arbitrage ? 'good' : 'muted'">Arbitrage</span>
@@ -78,6 +82,7 @@ onMounted(bootstrap)
   place-items: center;
   padding: var(--space-lg);
 }
+.boot-content { display: grid; justify-items: center; gap: 16px; text-align: center; color: var(--color-text-secondary); }
 .nav {
   position: sticky;
   top: 0;

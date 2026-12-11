@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import os
 import time
-from urllib.parse import urlparse
 from typing import Protocol
 
 from azure.identity import DefaultAzureCredential, WorkloadIdentityCredential
@@ -50,10 +49,3 @@ def ensure_first_token_exchange(
             time.sleep(delay)
     if last_error:
         raise last_error
-
-
-def cosmos_scope(endpoint: str) -> str:
-    parsed = urlparse(endpoint)
-    if not parsed.scheme or not parsed.netloc:
-        raise ValueError(f"Invalid cosmos endpoint: {endpoint}")
-    return f"{parsed.scheme}://{parsed.netloc}/.default"
